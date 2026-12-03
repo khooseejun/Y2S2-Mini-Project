@@ -132,8 +132,9 @@ namespace RestaurantSystem.Models
     {
         public const string Cash = "Cash";
         public const string EWallet = "EWallet";
+        public const string Card = "Card";
 
-        public static readonly string[] All = { Cash, EWallet };
+        public static readonly string[] All = { Cash, Card, EWallet };
     }
 
     public static class PaymentStatus

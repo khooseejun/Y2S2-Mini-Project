@@ -5,6 +5,10 @@
    ========================================================================== */
 
 :root {
+    /* Tells the browser how to render native UI (scrollbars, date/time pickers,
+       checkboxes, autofill). dark-mode.css switches this to `dark`. */
+    color-scheme: light;
+
     /* Brand palette */
     --ffg-emerald-950: #08251b;
     --ffg-emerald-900: #0d3226;
@@ -28,6 +32,14 @@
 
     --ffg-danger: #a63d3d;
     --ffg-success: #1f7a55;
+
+    /* Semantic TEXT colours. These are the light-theme values; dark-mode.css
+       overrides them with lighter variants so they stay readable (WCAG AA) on
+       dark surfaces. Components should use these, not raw hex. */
+    --ffg-text-success: var(--ffg-success);
+    --ffg-text-danger: var(--ffg-danger);
+    --ffg-text-info: #245269;
+    --ffg-text-primary: #1b4f9c;
 
     --ffg-shadow-sm: 0 10px 24px -20px rgba(8, 37, 27, 0.45);
     --ffg-shadow: 0 22px 48px -30px rgba(8, 37, 27, 0.5);
@@ -72,7 +84,28 @@ h1, h2, h3, h4, h5, h6,
     font-family: var(--ffg-font-display);
     font-weight: 700;
     letter-spacing: 0.01em;
+}
+
+/* Headings take the brand colour on normal (light) surfaces. `color: inherit`
+   would be the ideal default, but Site's own headings rely on the emerald tone,
+   so instead the colour is applied only when the heading is NOT inside a panel
+   that declares its own text colour (e.g. `.text-white` on a dark card). */
+h1, h2, h3, h4, h5, h6,
+.display-1, .display-2, .display-3, .display-4, .display-5, .display-6 {
     color: var(--ffg-emerald-900);
+}
+
+/* Panels that set an explicit text colour win, so a heading inside them keeps
+   that colour instead of being forced back to emerald. This is what makes the
+   dark "Total Revenue" cards readable. */
+.text-white :is(h1, h2, h3, h4, h5, h6, .display-1, .display-2, .display-3, .display-4, .display-5, .display-6),
+.text-white.display-6,
+.text-white.display-5,
+.text-white.display-4,
+.text-white.display-3,
+.text-white.display-2,
+.text-white.display-1 {
+    color: var(--bs-white) !important;
 }
 
 p, li, label, .lead {
@@ -729,7 +762,17 @@ a:hover {
 }
 
 .text-success {
-    color: var(--ffg-success) !important;
+    color: var(--ffg-text-success) !important;
+}
+
+/* Explicit overrides so both themes get a readable colour instead of falling
+   through to Bootstrap's saturated defaults (which fail contrast on dark). */
+.text-danger {
+    color: var(--ffg-text-danger) !important;
+}
+
+.text-info {
+    color: var(--ffg-text-info) !important;
 }
 
 .table-responsive {

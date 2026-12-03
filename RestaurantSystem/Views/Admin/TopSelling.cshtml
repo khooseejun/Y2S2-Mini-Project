@@ -43,7 +43,19 @@
     @if (Model.Items.Count == 0)
     {
         <div class="p-4">
-            <div class="alert alert-info rounded-4">No sales recorded in the selected period.</div>
+            <div class="alert alert-info rounded-4">
+                <i class="fa-solid fa-circle-info me-2"></i>
+                @(Model.EmptyHint ?? "No sales recorded in the selected period.")
+                @if (Model.LatestSaleDate.HasValue)
+                {
+                    var weekBack = Model.LatestSaleDate.Value.AddDays(-7).ToString("yyyy-MM-dd");
+                    <a asp-action="TopSelling" asp-route-from="@weekBack"
+                       asp-route-to="@Model.LatestSaleDate.Value.ToString("yyyy-MM-dd")"
+                       class="btn btn-sm btn-admin rounded-pill ms-2">
+                        View week ending @Model.LatestSaleDate.Value.ToString("dd MMM yyyy")
+                    </a>
+                }
+            </div>
         </div>
     }
     else

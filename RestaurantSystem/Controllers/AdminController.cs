@@ -1391,12 +1391,55 @@ namespace RestaurantSystem.Controllers
         [Route("Admin/Report")]
         public IActionResult Report()
         {
+            // A quick "is there anything to report on?" summary, so an admin never has to
+            // guess why a report shows zeros.
+            var completed = db.Orders.Where(o => o.OrderStatus != "CANCELLED").ToList();
+            ViewBag.TotalOrders = completed.Count;
+            ViewBag.TotalRevenue = completed.Sum(o => o.TotalAmount);
+            ViewBag.FirstSaleDate = completed.Count > 0 ? completed.Min(o => o.OrderDate).Date : (DateTime?)null;
+            ViewBag.LastSaleDate = completed.Count > 0 ? completed.Max(o => o.OrderDate).Date : (DateTime?)null;
+
             return View();
         }
 
         private Dictionary<int, string> ProductNames()
         {
             return db.Products.ToDictionary(p => p.ProductId, p => p.ProductName);
+        }
+
+        /// <summary>
+        /// Dates that actually have sales (i.e. at least one non-cancelled order).
+        /// Used only to explain an empty report — the reports themselves stay as they are.
+        /// </summary>
+        private List<DateTime> SalesDates()
+        {
+            return db.Orders
+                .Where(o => o.OrderStatus != "CANCELLED")
+                .Select(o => o.OrderDate)
+                .ToList()
+                .Select(d => d.Date)
+                .Distinct()
+                .OrderBy(d => d)
+                .ToList();
+        }
+
+        /// <summary>Nearest date in <paramref name="dates"/> to <paramref name="target"/>.</summary>
+        private static DateTime? NearestDate(List<DateTime> dates, DateTime target)
+        {
+            if (dates.Count == 0) return null;
+
+            DateTime? best = null;
+            var bestGap = double.MaxValue;
+            foreach (var d in dates)
+            {
+                var gap = Math.Abs((d - target).TotalDays);
+                if (gap < bestGap)
+                {
+                    bestGap = gap;
+                    best = d;
+                }
+            }
+            return best;
         }
 
         // ---------- Daily Sales Report ----------
@@ -1433,6 +1476,22 @@ namespace RestaurantSystem.Controllers
                     .ToList()
             };
             vm.AvgOrderValue = vm.TotalOrders > 0 ? vm.TotalRevenue / vm.TotalOrders : 0;
+
+            // Explain an empty day rather than just showing zeros.
+            if (vm.TotalOrders == 0)
+            {
+                var nearest = NearestDate(SalesDates(), selectedDate);
+                if (nearest.HasValue)
+                {
+                    vm.NearestDateWithData = nearest;
+                    vm.EmptyHint = $"No completed orders on {selectedDate:dd MMM yyyy}. " +
+                                   $"The nearest day with sales is {nearest.Value:dd MMM yyyy}.";
+                }
+                else
+                {
+                    vm.EmptyHint = "No completed orders have been recorded yet.";
+                }
+            }
 
             ViewBag.PrevDate = selectedDate.AddDays(-1);
             ViewBag.NextDate = selectedDate.AddDays(1);
@@ -1614,6 +1673,23 @@ namespace RestaurantSystem.Controllers
                     .Take(10)
                     .ToList()
             };
+
+            // Explain an empty month rather than just showing zeros.
+            if (vm.TotalOrders == 0)
+            {
+                var nearest = NearestDate(SalesDates(), new DateTime(y, m, 15));
+                if (nearest.HasValue)
+                {
+                    var nearestMonth = new DateTime(nearest.Value.Year, nearest.Value.Month, 1);
+                    vm.NearestMonthWithData = nearestMonth;
+                    vm.EmptyHint = $"No completed orders in {vm.MonthName}. " +
+                                   $"The nearest month with sales is {nearestMonth:MMMM yyyy}.";
+                }
+                else
+                {
+                    vm.EmptyHint = "No completed orders have been recorded yet.";
+                }
+            }
 
             ViewBag.PrevMonth = new DateTime(y, m, 1).AddMonths(-1);
             ViewBag.NextMonth = new DateTime(y, m, 1).AddMonths(1);
@@ -1821,6 +1897,23 @@ namespace RestaurantSystem.Controllers
                     .ThenByDescending(x => x.Revenue)
                     .ToList()
             };
+
+            // Explain an empty range and suggest one that works.
+            if (vm.TotalOrders == 0)
+            {
+                var salesDates = SalesDates();
+                var latest = salesDates.Count > 0 ? salesDates[salesDates.Count - 1] : (DateTime?)null;
+                if (latest.HasValue)
+                {
+                    vm.LatestSaleDate = latest;
+                    vm.EmptyHint = $"No completed orders between {f:dd MMM yyyy} and {t:dd MMM yyyy}. " +
+                                   $"The most recent sale was on {latest.Value:dd MMM yyyy}.";
+                }
+                else
+                {
+                    vm.EmptyHint = "No completed orders have been recorded yet.";
+                }
+            }
 
             return View(vm);
         }

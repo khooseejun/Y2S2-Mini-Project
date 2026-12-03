@@ -295,11 +295,10 @@ Empty: no order placed so far has used an add-on.
 >
 > `PaymentId` 3–6 are missing — they belonged to orders that were deleted during testing.
 
-> ⚠️ **`Card` exists in the data and in the payment form, but not in `Models/Statuses.cs`.**
-> `Payment.cshtml` offers three options (Cash, Card, EWallet), and `CreateOrder` treats anything that is
-> not `Cash` as paid immediately — so `Card` behaves correctly. However the `PaymentMethod` constants
-> class still lists only `{ Cash, EWallet }`. Adding `Card` there would keep the code honest; nothing is
-> currently broken because no validation consults that array.
+> **`Card` is fully supported.** All three methods (`Cash`, `Card`, `EWallet`) are defined in
+> `Models/Statuses.cs` and each has its own confirmation screen before the order is created. Card details
+> (number / expiry / CVV) are **validated and then discarded** — the payments table stores only the
+> method, amount, status and reference, never the card itself.
 
 ### 4.10 `Reservations` — table bookings (0 rows)
 
@@ -415,8 +414,7 @@ application only (`Models/Statuses.cs`).
 | `Tables.Status` | `Available`, `Reserved`, `Occupied`, `Cleaning`, `Unavailable` | Available ×10 |
 | `Reservations.Status` | `PENDING`, `CONFIRMED`, `CANCELLED`, `REJECTED`, `COMPLETED` | — |
 
-> `Card` is accepted by the payment form and stored in the data, but is **not** listed in
-> `PaymentMethod.All` in `Models/Statuses.cs` (see §4.9).
+> All three payment methods are defined in `PaymentMethod.All` in `Models/Statuses.cs` (see §4.9).
 
 Legal order transitions (`OrderStatus.CanTransition`):
 
@@ -493,7 +491,8 @@ Unreferenced files under `wwwroot/images` (harmless leftovers):
    contiguity, but don't assume sequential IDs in fixtures.
 8. **`Products.ProductName` is not unique at DB level**, which is why the CSV import produced near-duplicates
    in the *source* data (the two colliding rows were skipped instead).
-9. **`Card` is accepted by the UI but missing from `PaymentMethod.All`** (§4.9, §7).
+9. **No card data is ever stored.** The Card payment page validates number/expiry/CVV and discards them;
+   the payments table holds only method, amount, status and reference (§4.9).
 
 ---
 

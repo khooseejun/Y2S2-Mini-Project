@@ -2,6 +2,11 @@
     Layout = "~/Views/Admin/_AdminLayout.cshtml";
     ViewData["Title"] = "Reports";
     ViewBag.ActiveMenu = "Report";
+
+    int totalOrders = ViewBag.TotalOrders ?? 0;
+    decimal totalRevenue = ViewBag.TotalRevenue ?? 0m;
+    DateTime? firstSale = ViewBag.FirstSaleDate;
+    DateTime? lastSale = ViewBag.LastSaleDate;
 }
 
 <div class="admin-page-header">
@@ -11,6 +16,43 @@
         <span class="text-muted small">Revenue, order volume and best-selling dishes.</span>
     </div>
 </div>
+
+@* Data availability summary — answers "why does my report show 0?" up front. *@
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm rounded-4 p-3">
+            <div class="small text-muted text-uppercase">Completed Orders</div>
+            <div class="fs-3 fw-bold">@totalOrders</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm rounded-4 p-3">
+            <div class="small text-muted text-uppercase">Total Revenue</div>
+            <div class="fs-3 fw-bold text-success">RM @totalRevenue.ToString("N2")</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm rounded-4 p-3">
+            <div class="small text-muted text-uppercase">First Sale</div>
+            <div class="fs-5 fw-bold">@(firstSale?.ToString("dd MMM yyyy") ?? "—")</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm rounded-4 p-3">
+            <div class="small text-muted text-uppercase">Latest Sale</div>
+            <div class="fs-5 fw-bold">@(lastSale?.ToString("dd MMM yyyy") ?? "—")</div>
+        </div>
+    </div>
+</div>
+
+@if (totalOrders == 0)
+{
+    <div class="alert alert-info rounded-4">
+        <i class="fa-solid fa-circle-info me-2"></i>
+        No completed orders yet, so every report will show zero. Place an order (or run
+        <code>App_Data/seed-report-data.sql</code>) and the reports will populate.
+    </div>
+}
 
 <div class="row g-4">
     <div class="col-md-4">

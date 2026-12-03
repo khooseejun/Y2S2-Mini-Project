@@ -1,0 +1,191 @@
+@model RestaurantSystem.Models.ViewModels.CardPageVM
+@{
+    ViewData["Title"] = "Card Payment";
+    // Payment is populated by the controller; fall back to an empty summary if it is ever null.
+    var summary = Model.Payment ?? new RestaurantSystem.Models.ViewModels.PaymentVM { PaymentMethod = "" };
+    var typeLabel = RestaurantSystem.Models.OrderType.Label(summary.DiningOption) +
+                    (summary.DiningOption == RestaurantSystem.Models.OrderType.DineIn && summary.TableName != null
+                        ? $" · {summary.TableName}" : "");
+}
+
+<div class="container my-5">
+    <h2 class="mb-4"><i class="fa-regular fa-credit-card me-2"></i>Card Payment</h2>
+
+    @if (TempData["Info"] != null)
+    {
+        <div class="alert alert-info alert-dismissible fade show" role="alert">
+            <i class="fa-solid fa-circle-info me-2"></i>@TempData["Info"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="row">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold">Order Summary</h5>
+                    <span class="badge bg-warning text-dark px-3 py-2 rounded-pill">@typeLabel</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4">Dish</th>
+                                <th class="text-center">Qty</th>
+                                <th class="text-end pe-4">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in summary.CartItems)
+                            {
+                                <tr>
+                                    <td class="ps-4">
+                                        @item.ProductName
+                                        @if (item.Addons.Any())
+                                        {
+                                            <div class="small text-muted">+ @item.AddonSummary</div>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(item.SpecialInstructions))
+                                        {
+                                            <div class="small fst-italic text-muted">Note: @item.SpecialInstructions</div>
+                                        }
+                                    </td>
+                                    <td class="text-center">@item.Quantity</td>
+                                    <td class="text-end pe-4">RM @item.Total.ToString("F2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td class="ps-4" colspan="2">Subtotal</td>
+                                <td class="text-end pe-4">RM @summary.Totals.Subtotal.ToString("F2")</td>
+                            </tr>
+                            @if (summary.Totals.ServiceCharge > 0)
+                            {
+                                <tr>
+                                    <td class="ps-4" colspan="2">Service Charge</td>
+                                    <td class="text-end pe-4">RM @summary.Totals.ServiceCharge.ToString("F2")</td>
+                                </tr>
+                            }
+                            @if (summary.Totals.Tax > 0)
+                            {
+                                <tr>
+                                    <td class="ps-4" colspan="2">Tax</td>
+                                    <td class="text-end pe-4">RM @summary.Totals.Tax.ToString("F2")</td>
+                                </tr>
+                            }
+                            @if (summary.Totals.DeliveryFee > 0)
+                            {
+                                <tr>
+                                    <td class="ps-4" colspan="2">Delivery Fee</td>
+                                    <td class="text-end pe-4">RM @summary.Totals.DeliveryFee.ToString("F2")</td>
+                                </tr>
+                            }
+                            <tr class="table-light">
+                                <td class="ps-4 fw-bold" colspan="2">Total</td>
+                                <td class="text-end pe-4 fw-bold text-success fs-5">RM @summary.GrandTotal.ToString("F2")</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-bold">Card Details</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="text-center mb-4">
+                        <p class="text-muted mb-1">Amount to pay</p>
+                        <h2 class="fw-bold text-success mb-0">RM @summary.GrandTotal.ToString("F2")</h2>
+                    </div>
+
+                    <form asp-action="CardConfirm" asp-controller="Order" method="post" novalidate id="cardForm">
+                        @Html.AntiForgeryToken()
+
+                        <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="CardNumber" class="form-label fw-semibold small">Card Number</label>
+                            <input asp-for="CardNumber" id="cardNumber" type="text" class="form-control"
+                                   inputmode="numeric" autocomplete="cc-number" maxlength="19"
+                                   placeholder="1234 5678 9012 3456" />
+                            <span asp-validation-for="CardNumber" class="text-danger small"></span>
+                            <div class="form-text">16 digits.</div>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <label asp-for="Expiry" class="form-label fw-semibold small">Expiry Date</label>
+                                <input asp-for="Expiry" id="cardExpiry" type="text" class="form-control"
+                                       inputmode="numeric" autocomplete="cc-exp" maxlength="5"
+                                       placeholder="MM/YY" />
+                                <span asp-validation-for="Expiry" class="text-danger small"></span>
+                            </div>
+                            <div class="col-6">
+                                <label asp-for="Cvv" class="form-label fw-semibold small">CVV</label>
+                                <input asp-for="Cvv" id="cardCvv" type="password" class="form-control"
+                                       inputmode="numeric" autocomplete="cc-csc" maxlength="3"
+                                       placeholder="123" />
+                                <span asp-validation-for="Cvv" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-light border small mt-4 mb-3" role="alert">
+                            <i class="fa-solid fa-lock me-1"></i>
+                            Your card details are only checked to confirm the payment — they are not saved.
+                        </div>
+
+                        <button type="submit" class="btn btn-orange btn-lg w-100 fw-bold mb-2">
+                            <i class="fa-solid fa-circle-check me-2"></i>Pay RM @summary.GrandTotal.ToString("F2")
+                        </button>
+                    </form>
+
+                    <a asp-action="Payment" asp-controller="Order" class="btn btn-outline-secondary w-100">
+                        <i class="fa-solid fa-arrow-left me-2"></i>Cancel
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+
+    <script>
+        // Light-touch formatting only — the server re-validates every rule itself.
+        (function () {
+            var number = document.getElementById('cardNumber');
+            var expiry = document.getElementById('cardExpiry');
+            var cvv = document.getElementById('cardCvv');
+
+            // Card number: digits only, grouped in fours (max 19 chars incl. spaces)
+            if (number) {
+                number.addEventListener('input', function () {
+                    var digits = this.value.replace(/\D/g, '').slice(0, 16);
+                    this.value = digits.replace(/(.{4})/g, '$1 ').trim();
+                });
+            }
+
+            // Expiry: digits only, auto-insert the slash after the month
+            if (expiry) {
+                expiry.addEventListener('input', function () {
+                    var digits = this.value.replace(/\D/g, '').slice(0, 4);
+                    this.value = digits.length > 2
+                        ? digits.slice(0, 2) + '/' + digits.slice(2)
+                        : digits;
+                });
+            }
+
+            // CVV: digits only
+            if (cvv) {
+                cvv.addEventListener('input', function () {
+                    this.value = this.value.replace(/\D/g, '').slice(0, 3);
+                });
+            }
+        })();
+    </script>
+}

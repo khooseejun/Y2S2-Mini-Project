@@ -209,8 +209,15 @@ flowchart TD
 | Tax | 6 % on (subtotal + service charge) |
 | Delivery fee | RM 5.00, **delivery only** |
 
-Payment methods are **Cash**, **Card** and **E-Wallet** (e-wallet is a mock checkout screen). The server
-always recomputes totals from database prices and never trusts what the browser posts.
+Payment methods are **Cash**, **Card** and **E-Wallet**. Each finishes differently:
+
+| Method | Flow |
+| --- | --- |
+| **Cash** | Choosing Cash opens a **cash confirmation page** showing the order summary with a **Pay** and a **Cancel** button. *Pay* places the order and marks the payment `PAID`; *Cancel* returns to the Payment page with the cart untouched. |
+| **Card** | Opens a **card details page** showing the order summary with three fields — 16-digit card number, expiry as `MM/YY`, and 3-digit CVV — plus **Pay** and **Cancel**. *Pay* only completes when all three are valid (and the card has not expired); *Cancel* returns to the Payment page. Card details are never stored. |
+| **E-Wallet** | A mock QR screen, then the order is placed. |
+
+The server always recomputes totals from database prices and never trusts what the browser posts.
 
 **Not implemented:**
 
@@ -564,8 +571,11 @@ banking. - E-wallet. - QR payment.
 totals for collected / outstanding / refunded amounts. Each order writes a payment record with a real
 lifecycle:
 
-- **Cash** starts `UNPAID` and becomes `PAID` when the order is completed (or via "Mark Paid").
-- **E-Wallet** and **Card** are recorded `PAID` immediately.
+- **Cash placed by the customer** is `PAID` straight away — the customer presses *Pay* on the cash
+  confirmation page. (An order created with cash that never went through that page — e.g. seeded or
+  staff-entered — still starts `UNPAID` and settles on completion or via "Mark Paid".)
+- **E-Wallet** (after the mock QR screen) and **Card** (after the card details validate) are recorded
+  `PAID` when the customer confirms.
 - Cancelling an already-paid order flips its payment to `REFUNDED`.
 - Receipts are downloadable as **PDF** per order.
 

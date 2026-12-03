@@ -24,8 +24,9 @@ Two audiences share one app:
 **Core user journeys**
 
 - Browse menu (AJAX search/filter/sort/paginate) → product detail (choose add-ons + special
-  instructions) → favorites → cart → checkout (Dine-in / Takeaway / Delivery) → payment (Cash / E-Wallet
-  mock) → confirmation → live order tracking → PDF receipt.
+  instructions) → favorites → cart → checkout (Dine-in / Takeaway / Delivery) → payment (Cash → cash
+  confirmation page; Card → card details page; E-Wallet mock) → confirmation → live order tracking →
+  PDF receipt.
 - Reserve a table (date, time, guests, optional table) with automatic double-booking prevention.
 - Admin: dashboard, kitchen queue, order management with a 7-state lifecycle, category & product CRUD,
   user management, table management, reservation management, payments, and reports + PDF export.
@@ -129,14 +130,15 @@ RestaurantSystem-Final/
     │   ├── Home/     Index, Menu, ProductDetail, Cart, Favorites, Tables
     │   ├── Account/  Login, Register, Profile, EditProfile, ResetPassword,
     │   │             PasswordRecovery, PasswordRecoveryReset, AccessDenied, Orders
-    │   ├── Order/    Checkout, Payment, EWalletCheckout, Confirmation, Details, History
+    │   ├── Order/    Checkout, Payment, CashCheckout, CardCheckout, EWalletCheckout,
+    │   │             Confirmation, Details, History
     │   ├── Reservation/  Index, Create
     │   └── Admin/    Dashboard, Orders, Kitchen, Reservations, Tables, Payments,
     │                 Categories, Products, UserManage, Daily, Monthly, TopSelling, Report,
     │                 + Create/Edit/Delete variants, UserCreate, UserEdit,
     │                 + _AdminLayout.cshtml, _Sidebar.cshtml
     └── wwwroot/
-        ├── css/  site.css (1031), dark-mode.css (259), index.css, menu.css,
+        ├── css/  site.css (1169), dark-mode.css (378), index.css, menu.css,
         │         admin.css, tables.css
         ├── js/   site.js (empty stub)
         ├── images/  ~16 dish photos + avatars/
@@ -230,7 +232,7 @@ These are deliberate, assignment-driven decisions. Comments in the source explai
 | `Order` | `UserId`, `TableId?`, `OrderDate`, `OrderStatus`, `DiningOption` (`DineIn`/`Takeaway`/`Delivery`), `PaymentMethod`, `DeliveryAddress`, **price breakdown** (`SubtotalAmount`, `ServiceCharge`, `TaxAmount`, `DeliveryFee`, `DiscountAmount`; `TotalAmount` = grand total), `StatusUpdatedDate`, `CancellationReason` |
 | `OrderDetail` | `OrderId`, `ProductId`, `Quantity`, `PriceAtOrder` (snapshot), `SpecialInstructions`, `Addons` |
 | `OrderItemAddon` | `OrderDetailId`, `Name`, `PriceAtOrder` — add-on **snapshot** so later edits never rewrite history |
-| `Payment` | `OrderId`, `Method` (`Cash`/`EWallet`/`Card`), `Amount`, `Status` (`PAID`/`UNPAID`/`REFUNDED`), `Reference`, dates. Cash starts UNPAID and settles on completion; EWallet/Card are paid immediately; cancelling a paid order flips it to REFUNDED |
+| `Payment` | `OrderId`, `Method` (`Cash`/`EWallet`/`Card`), `Amount`, `Status` (`PAID`/`UNPAID`/`REFUNDED`), `Reference`, dates. `CreateOrder` records Cash as UNPAID, but the **customer Cash page settles it to PAID on "Pay"**; EWallet/Card are paid immediately; cancelling a paid order flips it to REFUNDED |
 | `Reservation` | `UserId?`, `CustomerName`, `Phone`, `Email?`, `ReservationDate`, `ReservationTime`, `Guests`, `TableId?`, `Status`, `SpecialRequests`; `StartsAt`/`EndsAt` (`DurationMinutes` = 120) |
 | `Favorite` | `UserId`, `ProductId`, `AddedDate` — no unique constraint |
 
@@ -330,6 +332,19 @@ Observed consistently across the codebase — follow them so new code looks nati
   - `site.css` is the global design system and loads after Bootstrap. Feature CSS files are additive.
   - `dark-mode.css` **overrides variables and patches specific components** under `html.dark-mode`. If you
     add a component with a hard-coded colour, add a matching patch there or it will break in dark mode.
+  - **Semantic text colour goes through `--ffg-text-*`**, not raw hex: `--ffg-text-success`,
+    `--ffg-text-danger`, `--ffg-text-info`, `--ffg-text-primary`. Light values are defined in `site.css`
+    and replaced with lighter, contrast-checked variants in `dark-mode.css`. The old raw values
+    (`#1f7a55`, `#a63d3d`, `#245269`) measured **2.7–4.1:1** on dark surfaces — below the WCAG AA
+    minimum of 4.5:1 — so do not reintroduce them.
+  - Bootstrap's semantic utilities are remapped in dark mode via `--bs-success-rgb` / `--bs-danger-rgb` /
+    `--bs-info-rgb` / `--bs-warning-rgb` / `--bs-primary-rgb`, so every `text-*`, `link-*` and `border-*`
+    variant is covered in one place. Solid `bg-*` fills keep their saturated colour with dark ink.
+  - `color-scheme` is set (`light` in `:root`, `dark` under `html.dark-mode`) so **native UI** —
+    scrollbars, date/time pickers, radios, checkboxes, autofill — follows the theme. `accent-color` is
+    also set for native controls.
+  - Dark mode is **opt-in via the toggle** (stored in `localStorage["ffg-theme"]`); the OS
+    `prefers-color-scheme` is deliberately *not* used, so a fresh visitor always gets light mode.
   - Utility class prefixes: `ffg-*` (site-wide), `admin-*` (admin panel), `btn-ffg`, `btn-outline-ffg`,
     `btn-admin`, `btn-outline-admin`.
 - **Palette:** deep emerald (`#0d3226`–`#1d6b50`), warm gold (`#c9a227`), soft cream (`#faf7f0`).
@@ -591,9 +606,37 @@ Both files are required — the `.ldf` is the transaction log, and an `.mdf` wit
 **Work on reservations**
 - All conflict logic is the single `FindConflict` helper in `ReservationController`; keep one implementation
   and reuse it in admin actions rather than writing a second overlap check.
+
+**Work on payment methods**
+- `Order/Payment` posts to `PlaceOrder`, which branches once per method. **Every method now has its own
+  screen** — none creates the order directly:
+  - **EWallet** → `Pending_PaymentMethod` stored, redirect to `EWalletCheckout` (mock QR page), which posts
+    `EWalletConfirm` to create the order.
+  - **Cash** → `CashCheckout` (order summary + **Pay** / **Cancel**); `CashConfirm` creates the order then
+    settles the payment. **Cancel is just a link back to `Payment`** — nothing is created.
+  - **Card** → `CardCheckout` (order summary + card number / expiry / CVV + **Pay** / **Cancel**);
+    `CardConfirm` validates the fields, creates the order, settles the payment. Cancel again returns to
+    `Payment`.
+- Any new method with an intermediate screen should follow the same shape: store the choice in Session,
+  guard the GET **and** the confirm POST against a stale/missing session, and re-validate table + stock in
+  the confirm action.
+- `CreateOrder` still defaults Cash to `UNPAID` so staff-settled orders keep working; the Cash and Card
+  pages call the shared `MarkPaymentPaid` helper so "Pay" means paid.
+- **Card details are never persisted.** `CardFormVM`/`CardPageVM` exist only for the round trip; the CVV
+  is not even echoed back after a validation error. Do not add card columns without a serious rethink.
+- Card rules live as `[RegularExpression]` on `CardFormVM` (16 digits, `MM/YY`, 3-digit CVV), with the
+  **not-expired** check in `OrderController.ValidateCardDetails` (DataAnnotations cannot express it). The
+  card-number regex deliberately allows spaces because the field formats in groups of four.
+- `PaymentMethod` constants are the source of truth (`Cash`, `Card`, `EWallet`) — use them, not string
+  literals, when branching.
+
 **Touch styling**
 - Prefer editing the relevant CSS file and **using `--ffg-*` variables**.
 - Add a `html.dark-mode` patch in `dark-mode.css` for anything new that has a colour.
+- Use `--ffg-text-*` for semantic text colour, never a raw green/red hex — the dark-theme variants are
+  contrast-checked; the light ones fail WCAG AA on dark surfaces.
+- After adding a component, sanity-check it in dark mode (toggle the theme) and confirm text contrast is
+  at least 4.5:1. Native controls inherit the theme automatically via `color-scheme`.
 
 **Touch auth or roles**
 - `Program.cs` (scheme/config), `Helper.cs` (claims/sign-in), `AccountController` (flows),
@@ -621,7 +664,7 @@ Both files are required — the `.ldf` is the transaction log, and an `.mdf` wit
 | Table states | `Available`, `Reserved`, `Occupied`, `Cleaning`, `Unavailable` |
 | Reservation states | `PENDING`, `CONFIRMED`, `CANCELLED`, `REJECTED`, `COMPLETED` |
 | Payment statuses | `PAID`, `UNPAID`, `REFUNDED` |
-| Payment methods | `Cash`, `EWallet`, `Card` (Card is offered by the UI but missing from `PaymentMethod.All`) |
+| Payment methods | `Cash`, `Card`, `EWallet` — all three in `PaymentMethod.All`, each with its own confirmation page |
 | Pricing config | `appsettings.json → RestaurantSettings` (tax 6%, service 10% dine-in, delivery RM 5) |
 | Roles | `ADMIN`, `MEMBER` |
 | Theme storage key | `ffg-theme` (legacy: `bite-theme`), class `html.dark-mode` |

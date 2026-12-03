@@ -58,7 +58,17 @@
     @if (Model.Items.Count == 0)
     {
         <div class="p-4">
-            <div class="alert alert-info rounded-4">No sales recorded for this day.</div>
+            <div class="alert alert-info rounded-4">
+                <i class="fa-solid fa-circle-info me-2"></i>
+                @(Model.EmptyHint ?? "No sales recorded for this day.")
+                @if (Model.NearestDateWithData.HasValue)
+                {
+                    <a asp-action="Daily" asp-route-date="@Model.NearestDateWithData.Value.ToString("yyyy-MM-dd")"
+                       class="btn btn-sm btn-admin rounded-pill ms-2">
+                        View @Model.NearestDateWithData.Value.ToString("dd MMM yyyy")
+                    </a>
+                }
+            </div>
         </div>
     }
     else

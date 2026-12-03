@@ -1,4 +1,4 @@
-﻿/* ==========================================================
+/* ==========================================================
    FFG RESTAURANT — DARK THEME
    Overrides the design tokens defined in site.css whenever
    html.dark-mode is present, then patches the few components
@@ -6,6 +6,10 @@
    ========================================================== */
 
 html.dark-mode {
+    /* Native UI (scrollbars, date/time pickers, checkboxes, autofill) follows
+       the theme instead of staying light. */
+    color-scheme: dark;
+
     --ffg-cream: #0b1411;
     --ffg-cream-alt: #101d18;
     --ffg-surface: #12201b;
@@ -22,6 +26,25 @@ html.dark-mode {
     --ffg-shadow: 0 24px 50px -30px rgba(0, 0, 0, 0.95);
     --bs-body-bg: #0b1411;
     --bs-body-color: #e9efe9;
+
+    /* ------------------------------------------------------------------
+       Semantic TEXT colours.
+       The light-theme values (#a63d3d / #1f7a55 / #245269) are far too dark
+       on a dark surface: measured at 2.7–3.7:1, well under the WCAG AA
+       minimum of 4.5:1. These lighter variants were contrast-checked:
+    ------------------------------------------------------------------ */
+    --ffg-text-success: #7fd6ac;  /*  9.71:1 on #12201b */
+    --ffg-text-danger: #f08a8a;   /*  6.98:1 on #12201b */
+    --ffg-text-info: #a7d3e6;     /* 10.20:1 on #12201b */
+    --ffg-text-primary: #9ec5fe;  /*  9.51:1 on #12201b */
+
+    /* Bootstrap's own semantic utilities read these RGB triplets, so overriding
+       them fixes every text-* / link-* / border-* variant in one place. */
+    --bs-success-rgb: 127, 214, 172;
+    --bs-danger-rgb: 240, 138, 138;
+    --bs-info-rgb: 167, 211, 230;
+    --bs-warning-rgb: 255, 215, 110;
+    --bs-primary-rgb: 158, 197, 254;
 }
 
 html.dark-mode body {
@@ -101,6 +124,49 @@ html.dark-mode .text-muted {
     color: var(--ffg-muted) !important;
 }
 
+/* ---------- Semantic text colours (readability on dark surfaces) ---------- */
+html.dark-mode .text-success {
+    color: var(--ffg-text-success) !important;
+}
+
+html.dark-mode .text-danger {
+    color: var(--ffg-text-danger) !important;
+}
+
+html.dark-mode .text-info {
+    color: var(--ffg-text-info) !important;
+}
+
+html.dark-mode .text-primary {
+    color: var(--ffg-text-primary) !important;
+}
+
+html.dark-mode .text-orange {
+    color: var(--ffg-gold-400) !important;
+}
+
+/* Bootstrap badges that carry a coloured fill: keep the saturated background and
+   force dark ink, rather than turning the fill into a washed-out pastel. */
+html.dark-mode .bg-success,
+html.dark-mode .bg-danger,
+html.dark-mode .bg-info,
+html.dark-mode .bg-primary,
+html.dark-mode .bg-warning {
+    color: #0b1411 !important;
+}
+
+/* Validation summaries / field errors sit on dark cards — make sure the alert
+   link inside them stays legible too. */
+html.dark-mode .alert a,
+html.dark-mode .invalid-feedback {
+    color: inherit;
+}
+
+html.dark-mode .invalid-feedback,
+html.dark-mode .field-validation-error {
+    color: var(--ffg-text-danger) !important;
+}
+
 html.dark-mode .table {
     --bs-table-color: var(--ffg-ink);
     color: var(--ffg-ink);
@@ -145,6 +211,33 @@ html.dark-mode .input-group-text {
     background-color: var(--ffg-cream-alt) !important;
     color: var(--ffg-ink) !important;
     border-color: var(--ffg-line) !important;
+}
+
+/* ---------- List group (Order/Payment method picker) ---------- */
+html.dark-mode .list-group-item {
+    background-color: var(--ffg-surface);
+    border-color: var(--ffg-line);
+    color: var(--ffg-ink);
+}
+
+html.dark-mode .list-group-item:hover {
+    background-color: var(--ffg-cream-alt);
+}
+
+html.dark-mode .list-group-item.active {
+    background-color: var(--ffg-emerald-700);
+    border-color: var(--ffg-emerald-700);
+    color: #0b1411;
+}
+
+/* ---------- Progress bars (Daily / Monthly / Top Selling reports) ---------- */
+html.dark-mode .progress {
+    background-color: var(--ffg-cream-alt);
+    --bs-progress-bar-color: #0b1411;
+}
+
+html.dark-mode .progress-bar {
+    color: #0b1411;
 }
 
 /* Dropdowns */
@@ -256,4 +349,30 @@ html.dark-mode .ffg-footer {
 /* Bootstrap close button visibility */
 html.dark-mode .btn-close {
     filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+/* ---------- Pagination polish ---------- */
+html.dark-mode .ffg-pagination .page-item.disabled .page-link {
+    color: var(--ffg-muted);
+    background: transparent;
+    border-color: var(--ffg-line);
+}
+
+html.dark-mode .ffg-pagination .page-link:hover {
+    color: var(--ffg-gold-400);
+    border-color: var(--ffg-gold-500);
+}
+
+/* ---------- Keyboard focus ---------- */
+html.dark-mode .theme-toggle-btn:focus-visible,
+html.dark-mode .ffg-nav .nav-link:focus-visible,
+html.dark-mode .admin-nav-link:focus-visible,
+html.dark-mode .btn:focus-visible {
+    outline: 2px solid var(--ffg-gold-400);
+    outline-offset: 2px;
+}
+
+/* Native radios / checkboxes pick up the brand accent */
+html.dark-mode {
+    accent-color: var(--ffg-gold-500);
 }

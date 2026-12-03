@@ -224,6 +224,22 @@ namespace RestaurantSystem.Controllers
                 return RedirectToAction("EWalletCheckout");
             }
 
+            // Cash is a two-step flow: show a confirmation page first, and only create the
+            // order when the customer presses "Pay" there (see CashCheckout / CashConfirm).
+            if (vm.PaymentMethod == PaymentMethod.Cash)
+            {
+                HttpContext.Session.SetString(PENDING_PAYMENT_KEY, vm.PaymentMethod);
+                return RedirectToAction("CashCheckout");
+            }
+
+            // Card is a two-step flow too: the customer enters their card details on a dedicated
+            // page, and the order is only placed once those details validate (CardCheckout / CardConfirm).
+            if (vm.PaymentMethod == PaymentMethod.Card)
+            {
+                HttpContext.Session.SetString(PENDING_PAYMENT_KEY, vm.PaymentMethod);
+                return RedirectToAction("CardCheckout");
+            }
+
             var address = HttpContext.Session.GetString(PENDING_ADDRESS_KEY);
             var order = CreateOrder(diningOption, tableId, vm.PaymentMethod, cart, address);
             ClearOrderingSession();
@@ -306,6 +322,254 @@ namespace RestaurantSystem.Controllers
 
             TempData["Info"] = "E-Wallet payment successful! Your order has been placed.";
             return RedirectToAction("Confirmation", new { id = order.OrderId });
+        }
+
+        // ==========================================
+        // [GET/POST: Cash payment confirmation]
+        //
+        // Choosing Cash on the Payment page does NOT place the order yet. The customer lands
+        // here, reviews the order summary, and only "Pay" creates the order — "Cancel" simply
+        // returns to the Payment page with the cart untouched.
+        // ==========================================
+        [HttpGet]
+        public IActionResult CashCheckout()
+        {
+            var cart = GetCartFromSession();
+            var diningOption = HttpContext.Session.GetString(PENDING_OPTION_KEY);
+            var paymentMethod = HttpContext.Session.GetString(PENDING_PAYMENT_KEY);
+
+            if (!cart.Any() || string.IsNullOrEmpty(diningOption) || paymentMethod != PaymentMethod.Cash)
+            {
+                TempData["Info"] = "Please choose a payment method first.";
+                return RedirectToAction("Checkout");
+            }
+
+            string? tableName = null;
+            if (diningOption == OrderType.DineIn)
+            {
+                var tableId = HttpContext.Session.GetInt32(PENDING_TABLE_KEY);
+                tableName = db.Tables.FirstOrDefault(t => t.TableId == tableId)?.TableName;
+            }
+
+            var vm = new PaymentVM
+            {
+                CartItems = cart,
+                DiningOption = diningOption,
+                PaymentMethod = PaymentMethod.Cash,
+                TableName = tableName,
+                Totals = Pricing.Calculate(cart.Sum(i => i.Total), diningOption, pricing)
+            };
+
+            return View(vm);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult CashConfirm()
+        {
+            var cart = GetCartFromSession();
+            var diningOption = HttpContext.Session.GetString(PENDING_OPTION_KEY);
+            var paymentMethod = HttpContext.Session.GetString(PENDING_PAYMENT_KEY);
+
+            if (!cart.Any() || string.IsNullOrEmpty(diningOption) || paymentMethod != PaymentMethod.Cash)
+            {
+                TempData["Info"] = "Your session has expired. Please checkout again.";
+                return RedirectToAction("Checkout");
+            }
+
+            int? tableId = null;
+            if (diningOption == OrderType.DineIn)
+            {
+                tableId = HttpContext.Session.GetInt32(PENDING_TABLE_KEY);
+                var table = tableId.HasValue ? db.Tables.FirstOrDefault(t => t.TableId == tableId.Value) : null;
+
+                // The customer may have spent a while on the confirmation page — re-check.
+                if (table == null || !TableState.IsFree(table.Status) || table.IsOccupied)
+                {
+                    TempData["Info"] = "Sorry, the selected table is no longer available. Please checkout again.";
+                    return RedirectToAction("Checkout");
+                }
+            }
+
+            var stockError = CheckStockAvailability(cart);
+            if (stockError != null)
+            {
+                TempData["Info"] = stockError + " Please review your cart.";
+                return RedirectToAction("Cart", "Home");
+            }
+
+            var address = HttpContext.Session.GetString(PENDING_ADDRESS_KEY);
+            var order = CreateOrder(diningOption, tableId, PaymentMethod.Cash, cart, address);
+
+            // Pressing "Pay" means the cash has been handed over, so settle the payment now.
+            // (CreateOrder records cash as UNPAID by default, for staff-settled orders.)
+            MarkPaymentPaid(order);
+
+            ClearOrderingSession();
+
+            TempData["Info"] = "Cash payment confirmed! Your order has been placed.";
+            return RedirectToAction("Confirmation", new { id = order.OrderId });
+        }
+
+        /// <summary>
+        /// Marks the order's payment as settled. Safe to call when the payment is already PAID
+        /// (or missing) — it simply does nothing in that case.
+        /// </summary>
+        private void MarkPaymentPaid(Order order)
+        {
+            var payment = db.Payments.FirstOrDefault(p => p.OrderId == order.OrderId);
+            if (payment != null && payment.Status == PaymentStatus.Unpaid)
+            {
+                payment.Status = PaymentStatus.Paid;
+                payment.PaidDate = DateTime.Now;
+                db.SaveChanges();
+            }
+        }
+
+        // ==========================================
+        // [GET/POST: Card payment]
+        //
+        // Choosing Card on the Payment page does NOT place the order yet. The customer enters
+        // their card details here, and the order is only created once those details validate.
+        // The card number, expiry and CVV are validated and then discarded — they are never
+        // written to the database or to Session.
+        // ==========================================
+        [HttpGet]
+        public IActionResult CardCheckout()
+        {
+            var cart = GetCartFromSession();
+            var diningOption = HttpContext.Session.GetString(PENDING_OPTION_KEY);
+            var paymentMethod = HttpContext.Session.GetString(PENDING_PAYMENT_KEY);
+
+            if (!cart.Any() || string.IsNullOrEmpty(diningOption) || paymentMethod != PaymentMethod.Card)
+            {
+                TempData["Info"] = "Please choose a payment method first.";
+                return RedirectToAction("Checkout");
+            }
+
+            return View(BuildCardPageModel(diningOption, cart));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult CardConfirm(CardPageVM card)
+        {
+            var cart = GetCartFromSession();
+            var diningOption = HttpContext.Session.GetString(PENDING_OPTION_KEY);
+            var paymentMethod = HttpContext.Session.GetString(PENDING_PAYMENT_KEY);
+
+            if (!cart.Any() || string.IsNullOrEmpty(diningOption) || paymentMethod != PaymentMethod.Card)
+            {
+                TempData["Info"] = "Your session has expired. Please checkout again.";
+                return RedirectToAction("Checkout");
+            }
+
+            // Strip the cosmetic spaces the field adds while typing so the number is plain digits.
+            // (The DataAnnotation already tolerates single spaces between groups.)
+            card.CardNumber = new string((card.CardNumber ?? "").Where(c => !char.IsWhiteSpace(c)).ToArray());
+            card.Expiry = card.Expiry?.Trim();
+            card.Cvv = card.Cvv?.Trim();
+
+            ValidateCardDetails(card);
+
+            if (!ModelState.IsValid)
+            {
+                // Re-render the page with the summary and the field errors. The CVV is never
+                // echoed back; the card number keeps its digits so the customer can fix a typo.
+                var page = BuildCardPageModel(diningOption, cart);
+                page.CardNumber = card.CardNumber;
+                page.Expiry = card.Expiry;
+                page.Cvv = null;
+                return View("CardCheckout", page);
+            }
+
+            int? tableId = null;
+            if (diningOption == OrderType.DineIn)
+            {
+                tableId = HttpContext.Session.GetInt32(PENDING_TABLE_KEY);
+                var table = tableId.HasValue ? db.Tables.FirstOrDefault(t => t.TableId == tableId.Value) : null;
+
+                // The customer may have spent a while entering details — re-check.
+                if (table == null || !TableState.IsFree(table.Status) || table.IsOccupied)
+                {
+                    TempData["Info"] = "Sorry, the selected table is no longer available. Please checkout again.";
+                    return RedirectToAction("Checkout");
+                }
+            }
+
+            var stockError = CheckStockAvailability(cart);
+            if (stockError != null)
+            {
+                TempData["Info"] = stockError + " Please review your cart.";
+                return RedirectToAction("Cart", "Home");
+            }
+
+            var address = HttpContext.Session.GetString(PENDING_ADDRESS_KEY);
+            var order = CreateOrder(diningOption, tableId, PaymentMethod.Card, cart, address);
+
+            // CreateOrder already records Card as PAID; this keeps the intent explicit and also
+            // covers the case where the payment was left unpaid for any reason.
+            MarkPaymentPaid(order);
+
+            ClearOrderingSession();
+
+            TempData["Info"] = "Card payment confirmed! Your order has been placed.";
+            return RedirectToAction("Confirmation", new { id = order.OrderId });
+        }
+
+        /// <summary>
+        /// Extra card checks that DataAnnotations cannot express. Adds ModelState errors for:
+        /// an expiry date in the past (the current month is still valid).
+        /// </summary>
+        private void ValidateCardDetails(CardFormVM card)
+        {
+            // Only judge the date once it is well formed — the [RegularExpression] handles the rest.
+            if (string.IsNullOrWhiteSpace(card.Expiry)) return;
+
+            var parts = card.Expiry.Split('/');
+            if (parts.Length != 2) return;
+            if (!int.TryParse(parts[0], out var month)) return;
+            if (!int.TryParse(parts[1], out var shortYear)) return;
+            if (month < 1 || month > 12) return;
+
+            var year = 2000 + shortYear;
+            var expiryIsPast = year < DateTime.Today.Year
+                            || (year == DateTime.Today.Year && month < DateTime.Today.Month);
+
+            if (expiryIsPast)
+            {
+                ModelState.AddModelError(nameof(CardFormVM.Expiry),
+                    "This card has expired. Please use a different card.");
+            }
+        }
+
+        /// <summary>
+        /// Builds the model for the card page: the order summary (reusing PaymentVM) plus empty
+        /// card fields.
+        /// </summary>
+        private CardPageVM BuildCardPageModel(string diningOption, List<CartItemVM> cart)
+        {
+            string? tableName = null;
+            if (diningOption == OrderType.DineIn)
+            {
+                var tableId = HttpContext.Session.GetInt32(PENDING_TABLE_KEY);
+                tableName = db.Tables.FirstOrDefault(t => t.TableId == tableId)?.TableName;
+            }
+
+            return new CardPageVM
+            {
+                Payment = new PaymentVM
+                {
+                    CartItems = cart,
+                    DiningOption = diningOption,
+                    PaymentMethod = PaymentMethod.Card,
+                    TableName = tableName,
+                    Totals = Pricing.Calculate(cart.Sum(i => i.Total), diningOption, pricing)
+                },
+                CardNumber = null,
+                Expiry = null,
+                Cvv = null
+            };
         }
 
         // ==========================================

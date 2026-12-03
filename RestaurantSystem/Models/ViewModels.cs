@@ -217,6 +217,42 @@ namespace RestaurantSystem.Models
             public decimal GrandTotal => Totals.Total;
         }
 
+        // Card details entered on the Card payment page (Order/CardCheckout).
+        //
+        // These values are validated and then DISCARDED — nothing is written to the database,
+        // so no card number, expiry or CVV is ever stored.
+        public class CardFormVM
+        {
+            // Accepts 16 digits with optional spaces (the field formats as "1234 5678 9012 3456").
+            // The controller strips the spaces before use; validation here allows them so the
+            // friendly grouped display does not make a correct card fail.
+            [Required(ErrorMessage = "Please enter your card number")]
+            [RegularExpression(@"^\d{4}\s?\d{4}\s?\d{4}\s?\d{4}$",
+                ErrorMessage = "Card number must be exactly 16 digits.")]
+            [DataType(DataType.CreditCard)]
+            public string? CardNumber { get; set; }
+
+            [Required(ErrorMessage = "Please enter the expiry date")]
+            [RegularExpression(@"^(0[1-9]|1[0-2])/\d{2}$",
+                ErrorMessage = "Enter the expiry date as MM/YY, for example 01/27.")]
+            public string? Expiry { get; set; }
+
+            [Required(ErrorMessage = "Please enter the CVV")]
+            [RegularExpression(@"^\d{3}$", ErrorMessage = "CVV must be exactly 3 digits.")]
+            public string? Cvv { get; set; }
+        }
+
+        // Model for the Card payment page: the order summary plus the three card fields.
+        public class CardPageVM : CardFormVM
+        {
+            /// <summary>
+            /// Order summary shown beside the card form. Filled by the controller and never posted
+            /// back — nullable so model binding from the card form does not treat it as a missing
+            /// required field.
+            /// </summary>
+            public PaymentVM? Payment { get; set; }
+        }
+
         // ==========================================
         // Reservation ViewModels (Workflow.md §2.5 / §3.6)
         // ==========================================
@@ -477,6 +513,15 @@ namespace RestaurantSystem.Models
             public decimal TotalRevenue { get; set; }
             public decimal AvgOrderValue { get; set; }
             public List<ReportItemVM> Items { get; set; } = new();
+
+            /// <summary>
+            /// Set only when this day has no sales: a short sentence naming the nearest day
+            /// that DOES have sales, so an empty report explains itself.
+            /// </summary>
+            public string? EmptyHint { get; set; }
+
+            /// <summary>The nearest date with sales — drives the "jump to it" button.</summary>
+            public DateTime? NearestDateWithData { get; set; }
         }
 
         public class DaySummaryVM
@@ -495,6 +540,12 @@ namespace RestaurantSystem.Models
             public decimal TotalRevenue { get; set; }
             public List<DaySummaryVM> DailySummaries { get; set; } = new();
             public List<ReportItemVM> TopItems { get; set; } = new();
+
+            /// <summary>Set only when this month has no sales (see DailyReportVM.EmptyHint).</summary>
+            public string? EmptyHint { get; set; }
+
+            /// <summary>Nearest month with sales, for the "jump to it" link.</summary>
+            public DateTime? NearestMonthWithData { get; set; }
         }
 
         public class TopSellingVM
@@ -504,6 +555,12 @@ namespace RestaurantSystem.Models
             public int TotalOrders { get; set; }
             public decimal TotalRevenue { get; set; }
             public List<ReportItemVM> Items { get; set; } = new();
+
+            /// <summary>Set only when the selected range has no sales.</summary>
+            public string? EmptyHint { get; set; }
+
+            /// <summary>Date of the most recent sale, used to suggest a working range.</summary>
+            public DateTime? LatestSaleDate { get; set; }
         }
     }
 }
