@@ -95,14 +95,45 @@ namespace RestaurantSystem.Models
             [DataType(DataType.Password)]
             public required string NewPassword { get; set; }
 
-            [Required(ErrorMessage = "Please confirm your new password")]
-            [DataType(DataType.Password)]
-            [Compare("NewPassword", ErrorMessage = "The confirmation password does not match.")]
-            public required string ConfirmNewPassword { get; set; }
-        }
+                [Required(ErrorMessage = "Please confirm your new password")]
+                [DataType(DataType.Password)]
+                [Compare("NewPassword", ErrorMessage = "The confirmation password does not match.")]
+                public required string ConfirmNewPassword { get; set; }
+            }
 
-        // Edit Profile ViewModel
-        public class EditProfileVM
+            // Step 2 of the email → code → new-password recovery flow.
+            // The 6-digit code is a UI confirmation step only: any six digits are
+            // accepted, so this is a FORMAT check, not a second factor.
+            public class PasswordRecoveryCodeVM
+            {
+                [Required(ErrorMessage = "Please enter the 6-digit code")]
+                [RegularExpression(@"^\d{6}$", ErrorMessage = "Enter the 6-digit code (numbers only).")]
+                public string? Code { get; set; }
+            }
+
+            // Step 3 of the recovery flow: shows the account's username and lets the
+            // user choose a new password. The original password cannot be shown —
+            // it is stored as a one-way hash.
+            public class PasswordRecoveryNewPasswordVM
+            {
+                /// <summary>Used to display which account is being recovered.</summary>
+                public string? Username { get; set; }
+
+                public string? Email { get; set; }
+
+                [Required(ErrorMessage = "Please enter a new password")]
+                [StringLength(100, MinimumLength = 6, ErrorMessage = "Password must be between 6 and 100 characters")]
+                [DataType(DataType.Password)]
+                public string? NewPassword { get; set; }
+
+                [Required(ErrorMessage = "Please confirm your new password")]
+                [DataType(DataType.Password)]
+                [Compare(nameof(NewPassword), ErrorMessage = "The confirmation password does not match.")]
+                public string? ConfirmNewPassword { get; set; }
+            }
+
+            // Edit Profile ViewModel
+            public class EditProfileVM
         {
             [Required(ErrorMessage = "Please enter full name")]
             [StringLength(100, ErrorMessage = "Full name cannot exceed 100 characters")]

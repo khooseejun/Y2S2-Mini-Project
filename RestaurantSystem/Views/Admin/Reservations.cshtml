@@ -26,7 +26,7 @@
         }
     </div>
 
-    <form asp-action="Reservations" method="get" class="d-flex align-items-center gap-2 ms-auto">
+    <form asp-action="Reservations" method="get" class="d-flex flex-wrap align-items-center gap-2 ms-auto">
         <input type="hidden" name="status" value="@selectedStatus" />
         <input type="date" name="date" value="@selectedDate" class="form-control rounded-pill" style="width:180px;" />
         <button type="submit" class="btn btn-admin rounded-pill px-3">Filter</button>

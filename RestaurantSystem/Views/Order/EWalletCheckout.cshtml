@@ -1,4 +1,4 @@
-﻿@model RestaurantSystem.Models.ViewModels.PaymentVM
+@model RestaurantSystem.Models.ViewModels.PaymentVM
 @{
     ViewData["Title"] = "E-Wallet Payment";
     var rnd = new Random();
@@ -13,7 +13,7 @@
                 <h4 class="fw-bold mb-1">Scan to Pay</h4>
                 <p class="text-muted mb-4">Open your e-wallet app and scan the QR code below</p>
 
-                <div class="mx-auto mb-4 p-3 bg-white border rounded-3" style="width: 220px;">
+                <div class="mx-auto mb-4 p-3 bg-white border rounded-3" style="width: 220px; max-width: 100%;">
                     <svg viewBox="0 0 160 160" width="200" height="200" xmlns="http://www.w3.org/2000/svg">
                         <rect width="160" height="160" fill="white" />
                         @for (int r = 0; r < cols; r++)

@@ -128,13 +128,25 @@ namespace RestaurantSystem.Controllers
                         return View(vm);
                     }
 
-                    // Enforce the selected login type. Deliberately vague about which half is
-                    // wrong so this cannot be used to discover whether an account is an admin.
+                    // Enforce the selected login type.
+                    //
+                    // On the MEMBER tab an admin account is rejected with the SAME message
+                    // as a wrong password, so the form never reveals that the credentials
+                    // belong to a staff account (no account-type disclosure).
+                    //
+                    // On the ADMIN tab the message stays specific, because that portal is the
+                    // only place an admin can sign in and the hint is genuinely useful there.
                     if (!MatchesLoginType(u.Role, loginAs))
                     {
-                        ModelState.AddModelError("", loginAs == RoleAdmin
-                            ? "These credentials do not belong to an administrator account. Please use the Member tab, or contact the restaurant."
-                            : "These credentials belong to a staff account. Please use the Admin tab to sign in.");
+                        if (loginAs == RoleAdmin)
+                        {
+                            ModelState.AddModelError("",
+                                "These credentials do not belong to an administrator account. Please use the Member tab, or contact the restaurant.");
+                        }
+                        else
+                        {
+                            ViewBag.Error = "Invalid Username or Password";
+                        }
 
                         ViewBag.ReturnURL = returnURL;
                         ViewBag.LoginAs = loginAs;
@@ -262,42 +274,150 @@ namespace RestaurantSystem.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> PasswordRecovery(PasswordRecoveryVM vm)
+        public IActionResult PasswordRecovery(PasswordRecoveryVM vm)
         {
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
             {
-                var u = db.Users.FirstOrDefault(x => x.Email == vm.Email);
-
-                if (u == null)
-                {
-                    ViewBag.Info = "If an account with that email exists, a password reset link has been sent to it.";
-                    return View(vm);
-                }
-
-                u.PasswordResetToken = GenerateResetToken();
-                u.PasswordResetTokenExpiry = DateTime.Now.AddMinutes(30);
-                db.SaveChanges();
-
-                var resetLink = Url.Action("PasswordRecoveryReset", "Account",
-                    new { token = u.PasswordResetToken, email = u.Email }, Request.Scheme);
-
-                try
-                {
-                    if (!string.IsNullOrEmpty(resetLink))
-                    {
-                        await emailService.SendPasswordResetEmailAsync(u.Email, resetLink);
-                    }
-                    ViewBag.Info = "A password reset link has been sent to your email. Please check your inbox (and spam folder).";
-                }
-                catch (Exception)
-                {
-                    ViewBag.Info = "We couldn't send the email right now. Please try again later.";
-                }
-
                 return View(vm);
             }
 
-            return View(vm);
+            // Step 1 only checks that the address belongs to an account, then hands
+            // over to the 6-digit step. No email is sent any more.
+            var u = db.Users.FirstOrDefault(x => x.Email == vm.Email);
+
+            if (u == null)
+            {
+                ViewBag.Info = "No account is registered with that email address.";
+                return View(vm);
+            }
+
+            if (u.IsBlocked)
+            {
+                ViewBag.Info = "This account is blocked. Please contact the restaurant directly.";
+                return View(vm);
+            }
+
+            // Remember which account is being recovered. Kept in the server-side
+            // session so the user id never travels in the URL.
+            HttpContext.Session.SetInt32(PW_RECOVERY_USER_KEY, u.UserId);
+
+            return RedirectToAction(nameof(PasswordRecoveryCode));
+        }
+
+        // ==========================================
+        // [GET/POST: PasswordRecoveryCode] — Step 2: enter the 6-digit code.
+        //
+        // The code is a confirmation step only: any six digits are accepted, so
+        // this is a format check rather than a real second factor.
+        // ==========================================
+        [HttpGet]
+        public IActionResult PasswordRecoveryCode()
+        {
+            if (HttpContext.Session.GetInt32(PW_RECOVERY_USER_KEY) == null)
+            {
+                TempData["Info"] = "Please start again by entering your email address.";
+                return RedirectToAction(nameof(PasswordRecovery));
+            }
+
+            return View(new PasswordRecoveryCodeVM());
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult PasswordRecoveryCode(PasswordRecoveryCodeVM vm)
+        {
+            if (HttpContext.Session.GetInt32(PW_RECOVERY_USER_KEY) == null)
+            {
+                TempData["Info"] = "Please start again by entering your email address.";
+                return RedirectToAction(nameof(PasswordRecovery));
+            }
+
+            if (!ModelState.IsValid)
+            {
+                return View(vm);
+            }
+
+            // Any 6 digits pass — the value itself is not checked.
+            return RedirectToAction(nameof(PasswordRecoveryComplete));
+        }
+
+        // ==========================================
+        // [GET/POST: PasswordRecoveryComplete] — Step 3: show the username and let
+        // the user choose a new password.
+        //
+        // The original password is NOT shown: it is stored as a one-way hash
+        // (PasswordHasher), so it cannot be recovered.
+        // ==========================================
+        [HttpGet]
+        public IActionResult PasswordRecoveryComplete()
+        {
+            var u = RecoveryUser();
+            if (u == null)
+            {
+                TempData["Info"] = "Please start again by entering your email address.";
+                return RedirectToAction(nameof(PasswordRecovery));
+            }
+
+            return View(new PasswordRecoveryNewPasswordVM
+            {
+                Username = u.Username,
+                Email = u.Email
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult PasswordRecoveryComplete(PasswordRecoveryNewPasswordVM vm)
+        {
+            var u = RecoveryUser();
+            if (u == null)
+            {
+                TempData["Info"] = "Please start again by entering your email address.";
+                return RedirectToAction(nameof(PasswordRecovery));
+            }
+
+            // Never echo the submitted values back for the read-only fields.
+            vm.Username = u.Username;
+            vm.Email = u.Email;
+
+            if (!ModelState.IsValid)
+            {
+                return View(vm);
+            }
+
+            if (u.IsBlocked)
+            {
+                ModelState.AddModelError("", "This account is blocked. Please contact the restaurant directly.");
+                return View(vm);
+            }
+
+            if (hp.VerifyPassword(u.Password, vm.NewPassword!))
+            {
+                ModelState.AddModelError(nameof(vm.NewPassword),
+                    "Your new password must be different from your current password.");
+                return View(vm);
+            }
+
+            u.Password = hp.HashPassword(vm.NewPassword!);
+            u.PasswordResetToken = null;
+            u.PasswordResetTokenExpiry = null;
+            db.SaveChanges();
+
+            HttpContext.Session.Remove(PW_RECOVERY_USER_KEY);
+
+            TempData["Info"] = $"Password updated for {u.Username}. You can now sign in with your new password.";
+            return RedirectToAction(nameof(Login));
+        }
+
+        /// <summary>
+        /// Session key holding the account being recovered, plus a helper that loads it.
+        /// </summary>
+        private const string PW_RECOVERY_USER_KEY = "PwRecovery_UserId";
+
+        private Models.User? RecoveryUser()
+        {
+            var id = HttpContext.Session.GetInt32(PW_RECOVERY_USER_KEY);
+            return id == null ? null : db.Users.FirstOrDefault(x => x.UserId == id.Value);
         }
 
         // ==========================================

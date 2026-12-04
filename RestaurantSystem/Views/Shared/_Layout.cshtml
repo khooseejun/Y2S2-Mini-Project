@@ -303,6 +303,49 @@
         })();
     </script>
 
+    <!-- Collapsible side menus (narrow windows) -->
+    <script>
+        (function () {
+            // The admin sidebar remembers whether it was opened, so clicking through
+            // admin pages does not force the user to reopen it every time.
+            var STORAGE_KEY = "ffg-admin-nav";
+            var sidebar = document.getElementById("adminSidebar");
+            var bar = document.querySelector(".admin-nav-toggle-bar");
+
+            // The Food Menu filter panel is intentionally NOT persisted: it should start
+            // closed so the product grid is visible straight away.
+
+            if (!sidebar || !bar || typeof bootstrap === "undefined") return;
+
+            // Only apply the saved state while the menu is actually collapsible (< lg).
+            // Matches Bootstrap's lg breakpoint used by the d-lg-block wrapper.
+            function isNarrow() {
+                return window.matchMedia("(max-width: 991.98px)").matches;
+            }
+
+            if (isNarrow() && localStorage.getItem(STORAGE_KEY) === "open") {
+                bootstrap.Collapse.getOrCreateInstance(sidebar, { toggle: false }).show();
+            }
+
+            // Record every open/close so the choice survives navigation.
+            sidebar.addEventListener("shown.bs.collapse", function () {
+                localStorage.setItem(STORAGE_KEY, "open");
+            });
+
+            sidebar.addEventListener("hidden.bs.collapse", function () {
+                localStorage.setItem(STORAGE_KEY, "closed");
+            });
+
+            // Widening the window past lg makes the collapse irrelevant; drop the
+            // stored value so resizing back down starts from a clean, closed state.
+            window.addEventListener("resize", function () {
+                if (!isNarrow()) {
+                    localStorage.removeItem(STORAGE_KEY);
+                }
+            });
+        })();
+    </script>
+
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

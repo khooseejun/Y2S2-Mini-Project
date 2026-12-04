@@ -7,7 +7,19 @@
 <div class="container-fluid py-4">
     <div class="row g-4">
         <div class="col-lg-3 col-xl-2">
-            <partial name="~/Views/Admin/_Sidebar.cshtml" />
+            @* Below lg the sidebar is hidden behind this toggle so it does not consume the top
+               of the page. At lg+ the button is hidden and the sidebar is always shown
+               (d-lg-block), so the desktop layout is unchanged. *@
+            <button class="admin-nav-toggle-bar d-lg-none" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#adminSidebar"
+                    aria-expanded="false" aria-controls="adminSidebar">
+                <span><i class="fa-solid fa-bars me-2"></i>Admin Menu</span>
+                <i class="fa-solid fa-chevron-down admin-toggle-chev"></i>
+            </button>
+
+            <div class="collapse d-lg-block" id="adminSidebar">
+                <partial name="~/Views/Admin/_Sidebar.cshtml" />
+            </div>
         </div>
         <div class="col-lg-9 col-xl-10">
             @if (TempData["Info"] != null)

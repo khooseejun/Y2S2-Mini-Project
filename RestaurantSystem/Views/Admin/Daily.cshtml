@@ -13,9 +13,9 @@
         <h2>Daily Sales Report</h2>
         <span class="text-muted small">@Model.Date.ToString("dddd, MMMM dd, yyyy")</span>
     </div>
-    <div class="d-flex align-items-center gap-2">
+    <div class="d-flex flex-wrap align-items-center gap-2">
         <a asp-action="Daily" asp-route-date="@prev.ToString("yyyy-MM-dd")" class="btn btn-outline-admin rounded-pill">&larr; Prev</a>
-        <form method="get" asp-action="Daily" class="d-flex align-items-center gap-2">
+        <form method="get" asp-action="Daily" class="d-flex flex-wrap align-items-center gap-2">
             <input type="date" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" class="form-control rounded-pill" style="width:180px;" />
             <button type="submit" class="btn btn-admin rounded-pill px-3 fw-bold">View</button>
         </form>

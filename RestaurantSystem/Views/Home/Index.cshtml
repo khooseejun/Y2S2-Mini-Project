@@ -1,4 +1,4 @@
-﻿@model List<RestaurantSystem.Models.ViewModels.TopSellingItemVM>
+@model List<RestaurantSystem.Models.ViewModels.TopSellingItemVM>
 @{
     ViewData["Title"] = "Home Page";
 }
@@ -60,6 +60,11 @@
             View full menu <i class="fa-solid fa-arrow-right-long"></i>
         </a>
     </div>
+
+    @{
+        // Fallback slides are used when there is no sales data yet.
+        int slideCount = (Model != null && Model.Any()) ? Model.Count : 4;
+    }
 
     <div id="foodBannerCarousel" class="carousel slide ffg-carousel" data-bs-ride="carousel" data-bs-interval="7000">
         <div class="carousel-inner carousel-banner-inner">
@@ -127,14 +132,30 @@
 
         </div>
 
-        <button class="carousel-control-prev" type="button" data-bs-target="#foodBannerCarousel" data-bs-slide="prev">
-            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-            <span class="visually-hidden">Previous</span>
-        </button>
-        <button class="carousel-control-next" type="button" data-bs-target="#foodBannerCarousel" data-bs-slide="next">
-            <span class="carousel-control-next-icon" aria-hidden="true"></span>
-            <span class="visually-hidden">Next</span>
-        </button>
+        @* Labelled Previous / Next controls. The data-bs-* attributes keep
+           Bootstrap driving the carousel, so no custom slider JS is needed. *@
+        <div class="ffg-carousel-nav">
+            <button class="ffg-carousel-btn ffg-carousel-prev" type="button"
+                    data-bs-target="#foodBannerCarousel" data-bs-slide="prev" aria-label="Previous dish">
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                <span class="ffg-carousel-btn-label">Previous</span>
+            </button>
+            <button class="ffg-carousel-btn ffg-carousel-next" type="button"
+                    data-bs-target="#foodBannerCarousel" data-bs-slide="next" aria-label="Next dish">
+                <span class="ffg-carousel-btn-label">Next</span>
+                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        @* Dot indicators, so the number of picks is discoverable. *@
+        <div class="carousel-indicators ffg-carousel-dots">
+            @for (int d = 0; d < slideCount; d++)
+            {
+                <button type="button" data-bs-target="#foodBannerCarousel"
+                        data-bs-slide-to="@d" class="@(d == 0 ? "active" : "")"
+                        aria-label="Dish @(d + 1) of @slideCount"></button>
+            }
+        </div>
     </div>
 </section>
 
@@ -186,3 +207,21 @@
         </a>
     </div>
 </section>
+
+@section Scripts {
+    <script>
+        // Clicking Previous/Next restarts the autoplay timer, so the slide the
+        // visitor picked stays on screen instead of advancing a moment later.
+        (function () {
+            var carouselEl = document.getElementById("foodBannerCarousel");
+            if (!carouselEl || typeof bootstrap === "undefined") return;
+
+            carouselEl.addEventListener("slid.bs.carousel", function () {
+                var instance = bootstrap.Carousel.getOrCreateInstance(carouselEl);
+                if (instance._config.ride !== false) {
+                    instance.cycle();
+                }
+            });
+        })();
+    </script>
+}

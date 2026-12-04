@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    FFG RESTAURANT — MENU PAGE
    ========================================================================== */
 
@@ -353,5 +353,151 @@
     .ffg-filter-panel {
         position: static;
         margin-bottom: 1.5rem;
+    }
+}
+
+/* ==========================================================================
+   RESPONSIVE: menu page
+   ========================================================================== */
+
+/* Tighter hero padding on phones so the copy is not squeezed into a narrow
+   column inside the card. */
+@media (max-width: 575.98px) {
+    .ffg-menu-hero {
+        padding: 1.5rem 1.25rem;
+        border-radius: 20px;
+        margin-bottom: 1.5rem;
+    }
+
+    .ffg-menu-hero h1 {
+        font-size: 1.9rem;
+    }
+
+    .ffg-menu-hero p {
+        font-size: 0.9rem;
+        line-height: 1.55;
+    }
+
+    /* Filter panel: compact, full width, not sticky */
+    .ffg-filter-panel {
+        padding: 1.1rem 1rem;
+        border-radius: 18px;
+    }
+
+    .ffg-category-pill {
+        padding-top: 0.6rem;
+        padding-bottom: 0.6rem;
+    }
+
+    /* Search + sort stack instead of being squeezed side by side */
+    .ffg-search-bar {
+        flex-direction: column;
+        align-items: stretch !important;
+        gap: 0.6rem;
+    }
+
+    .ffg-sort-select {
+        width: 100% !important;
+    }
+}
+
+/* Tablet: keep the two-up search row but give it room */
+@media (min-width: 576px) and (max-width: 991.98px) {
+    .ffg-menu-hero {
+        padding: 2rem 1.75rem;
+    }
+}
+
+/* The product grid already uses Bootstrap columns; on phones force one column
+   so cards are not absurdly narrow. */
+@media (max-width: 575.98px) {
+    #product-grid > [class*="col-"] {
+        width: 100%;
+    }
+}
+
+/* ==========================================================================
+   RESPONSIVE FIXES: intrinsic minimum widths
+   Several components declare a minimum width (a flex-basis of 280px on the
+   search box, min-width: 200px on the sort dropdown). Inside a phone-width
+   column those force the page wider than the viewport, which caused the
+   horizontal cut-off at 375px. Below 576px they must be allowed to shrink.
+   ========================================================================== */
+@media (max-width: 575.98px) {
+    .ffg-search-wrap {
+        flex: 1 1 100%;
+        min-width: 0;
+        width: 100%;
+    }
+
+    .ffg-sort-select {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    .ffg-search-bar {
+        width: 100%;
+    }
+
+    /* Nothing inside the filter panel may exceed the panel's width */
+    .ffg-filter-panel,
+    .ffg-filter-panel * {
+        max-width: 100%;
+    }
+
+    .ffg-price-inputs > input {
+        min-width: 0;
+        width: 100%;
+    }
+}
+
+/* ==========================================================================
+   Collapsible filter panel (narrow windows)
+   Below lg the panel is hidden behind this toggle button so the product grid
+   is visible straight away. At lg+ the button is hidden (d-lg-none) and the
+   collapse is forced open (d-lg-block), so the desktop layout is unchanged.
+   ========================================================================== */
+.ffg-filter-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 0.75rem;
+    padding: 0.8rem 1.1rem;
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--ffg-line);
+    border-radius: 999px;
+    background: var(--ffg-surface);
+    color: var(--ffg-emerald-800);
+    font-weight: 700;
+    font-size: 0.92rem;
+    box-shadow: var(--ffg-shadow-sm);
+    transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+}
+
+.ffg-filter-toggle:hover {
+    border-color: var(--ffg-gold-500);
+    color: var(--ffg-emerald-700);
+}
+
+.ffg-filter-toggle:focus-visible {
+    outline: 2px solid var(--ffg-gold-500);
+    outline-offset: 2px;
+}
+
+/* Chevron points down when closed, flips up when open */
+.ffg-toggle-chev {
+    transition: transform 0.2s ease;
+    font-size: 0.85rem;
+}
+
+.ffg-filter-toggle[aria-expanded="true"] .ffg-toggle-chev {
+    transform: rotate(180deg);
+}
+
+/* Breathing room under the revealed panel on small screens */
+@media (max-width: 991.98px) {
+    #menuFilters {
+        margin-bottom: 1.25rem;
     }
 }

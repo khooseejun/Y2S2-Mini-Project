@@ -13,9 +13,9 @@
         <h2>Monthly Sales Report</h2>
         <span class="text-muted small">@Model.MonthName</span>
     </div>
-    <div class="d-flex align-items-center gap-2">
+    <div class="d-flex flex-wrap align-items-center gap-2">
         <a asp-action="Monthly" asp-route-year="@prev.Year" asp-route-month="@prev.Month" class="btn btn-outline-admin rounded-pill">&larr; Prev</a>
-        <form method="get" asp-action="Monthly" class="d-flex align-items-center gap-2">
+        <form method="get" asp-action="Monthly" class="d-flex flex-wrap align-items-center gap-2">
             <input type="number" name="year" value="@Model.Year" min="2000" max="2100" class="form-control rounded-pill" style="width:110px;" />
             <select name="month" class="form-select rounded-pill" style="width:160px;">
                 @for (int i = 1; i <= 12; i++)

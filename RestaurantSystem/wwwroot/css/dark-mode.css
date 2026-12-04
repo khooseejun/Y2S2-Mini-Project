@@ -10,22 +10,96 @@ html.dark-mode {
        the theme instead of staying light. */
     color-scheme: dark;
 
-    --ffg-cream: #0b1411;
-    --ffg-cream-alt: #101d18;
-    --ffg-surface: #12201b;
-    --ffg-ink: #e9efe9;
-    --ffg-muted: #9db0a7;
-    --ffg-line: #263a32;
+    /* ==================================================================
+       ELEVATION RAMP
+
+       The old theme had three surfaces within 1.08-1.11:1 of each other,
+       which is below the threshold where the eye separates them, so cards
+       dissolved into the page. This ramp is measured:
+
+         page -> surface-1 : 1.21:1
+         page -> surface-2 : 1.47:1
+         surface-1 -> 2    : 1.22:1
+    ================================================================== */
+    --ffg-bg:          #081210;   /* page background            */
+    --ffg-surface-1:   #16261f;   /* raised: cards, panels      */
+    --ffg-surface-2:   #20362d;   /* overlay: menus, modals, hover */
+
+    --ffg-cream:       var(--ffg-bg);
+    --ffg-cream-alt:   var(--ffg-surface-1);
+    --ffg-surface:     var(--ffg-surface-1);
+
+    /* Borders — a touch stronger than the old #263a32 so edges read */
+    --ffg-line:        #2b4137;
+    --ffg-line-strong: #3a5449;
+
+    /* ==================================================================
+       TEXT
+       Measured against all three surfaces (page / surface-1 / surface-2):
+         ink   16.3 / 13.5 / 11.1 : 1
+         soft   — /  — /  —  (mid step for secondary copy)
+         muted  8.3 /  6.9 /  5.7 : 1
+       All comfortably above the WCAG AA 4.5:1 minimum.
+    ================================================================== */
+    --ffg-ink:        #e9efe9;
+    --ffg-ink-soft:   #b9c9c1;
+    --ffg-muted:      #9db0a7;
+
+    /* ==================================================================
+       BRAND ACCENTS (hues unchanged)
+
+       The emerald tokens are used BOTH as backgrounds and as text colours
+       throughout site.css. In a dark theme those two uses need opposite
+       values, which is what made the old theme so fragile: one token could
+       not serve both. They are therefore split here:
+
+         emerald-900..600 -> light TINTS (for text on dark)
+         *-plate / *-deep -> solid dark PLATES (for backgrounds)
+    ================================================================== */
     --ffg-emerald-900: #e9efe9;
     --ffg-emerald-800: #cfe4d8;
-    --ffg-emerald-700: #9ec9b4;
+    --ffg-emerald-700: #a8d4bd;
+    --ffg-emerald-600: #8dc7a9;
     --ffg-emerald-100: #163027;
-    --ffg-gold-700: #e0c368;
-    --ffg-gold-100: #2a2413;
-    --ffg-shadow-sm: 0 14px 30px -22px rgba(0, 0, 0, 0.9);
-    --ffg-shadow: 0 24px 50px -30px rgba(0, 0, 0, 0.95);
-    --bs-body-bg: #0b1411;
-    --bs-body-color: #e9efe9;
+
+    --ffg-gold-700:    #e0c368;
+    --ffg-gold-500:    #d3ab3a;
+    --ffg-gold-400:    #e2c05a;
+    --ffg-gold-200:    #4a3d1c;
+    --ffg-gold-100:    #2a2413;
+
+    /* Solid brand plates for sidebar / table headers / banners */
+    --ffg-emerald-plate: #0d3226;
+    --ffg-emerald-deep:  #08251b;
+
+    /* ------------------------------------------------------------------
+       Dark-safe gradient stops.
+
+       The admin panels are defined as gradients that start at
+       --ffg-emerald-900, which in dark mode is repurposed as near-white TEXT
+       (#e9efe9) — so the gradient ran near-white -> dark and put white labels
+       on a white sheet. These two stops are dark in BOTH themes, so the admin
+       panels can keep a real gradient in dark mode without breaking.
+    ------------------------------------------------------------------ */
+    --ffg-emerald-grad-start: #17402f;   /* gradient start (dark emerald) */
+    --ffg-emerald-grad-end:   #08251b;   /* gradient end   (deep emerald) */
+    /* Kept as aliases so earlier rules that reference them still resolve */
+    --ffg-admin-solid:      var(--ffg-emerald-plate);
+    --ffg-admin-solid-deep: var(--ffg-emerald-deep);
+    --ffg-panel-solid:      var(--ffg-emerald-plate);
+    --ffg-panel-solid-deep: var(--ffg-emerald-deep);
+
+    /* ==================================================================
+       ELEVATION SHADOWS
+       The old shadows were blur -22px at 0.9 alpha, which is effectively
+       invisible. These give cards a real but restrained lift on a dark page.
+    ================================================================== */
+    --ffg-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5), 0 2px 8px -2px rgba(0, 0, 0, 0.4);
+    --ffg-shadow:    0 2px 4px rgba(0, 0, 0, 0.5), 0 8px 24px -6px rgba(0, 0, 0, 0.55);
+    --ffg-shadow-lg: 0 4px 8px rgba(0, 0, 0, 0.5), 0 16px 40px -10px rgba(0, 0, 0, 0.6);
+
+    --bs-body-bg:    var(--ffg-bg);
+    --bs-body-color: var(--ffg-ink);
 
     /* ------------------------------------------------------------------
        Semantic TEXT colours.
@@ -45,6 +119,21 @@ html.dark-mode {
     --bs-info-rgb: 167, 211, 230;
     --bs-warning-rgb: 255, 215, 110;
     --bs-primary-rgb: 158, 197, 254;
+
+    /* ------------------------------------------------------------------
+       Solid panel surfaces.
+
+       Several components build a gradient BACKGROUND from the
+       --ffg-emerald-* tokens, but in dark mode those same tokens are
+       repurposed as light TEXT colours (emerald-900 becomes #e9efe9). Such a
+       gradient therefore ran near-white -> dark, leaving white text on a white
+       sheet. Components that need a stable dark plate use these tokens, which
+       are deliberately theme-independent.
+    ------------------------------------------------------------------ */
+    --ffg-admin-solid: #0d3226;
+    --ffg-admin-solid-deep: #08251b;
+    --ffg-panel-solid: #0d3226;
+    --ffg-panel-solid-deep: #08251b;
 }
 
 html.dark-mode body {
@@ -107,6 +196,253 @@ html.dark-mode .admin-table-card {
     background-color: var(--ffg-surface) !important;
     border-color: var(--ffg-line) !important;
     color: var(--ffg-ink) !important;
+}
+
+/* ==========================================================================
+   ADMIN: the emerald gradient style, darkened for the dark theme
+
+   Every admin panel keeps the SAME gradient treatment it has in light mode
+   (emerald sweep + a gold radial accent), but the stops are swapped for
+   --ffg-emerald-grad-start / -end, which stay dark in both themes.
+
+   Reusing the original --ffg-emerald-900 stop would NOT work here: in dark
+   mode that token is a near-white text colour, so the panel would render as a
+   white sheet with white labels on top.
+   ========================================================================== */
+
+/* Left sidebar — emerald sweep + gold radial accent */
+html.dark-mode .admin-sidebar {
+    background:
+        radial-gradient(300px 180px at 100% 0%, rgba(201, 162, 39, 0.18), transparent 65%),
+        linear-gradient(165deg, var(--ffg-emerald-grad-start), var(--ffg-emerald-grad-end)) !important;
+}
+
+/* Table header row (the "first row") */
+html.dark-mode .admin-table-card thead th {
+    background: linear-gradient(120deg, var(--ffg-emerald-grad-start), var(--ffg-emerald-grad-end)) !important;
+    color: rgba(255, 255, 255, 0.94) !important;
+}
+
+/* Active sidebar link — gold gradient, same as light mode */
+html.dark-mode .admin-nav-link.active {
+    background: linear-gradient(135deg, var(--ffg-gold-400), var(--ffg-gold-500)) !important;
+    color: var(--ffg-emerald-deep) !important;
+    font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+   ADMIN BUTTONS (.btn-admin / .btn-outline-admin)
+
+   Used on every admin page — User Manage, Orders, Kitchen, Reservations,
+   Tables, Payments, and the report filters. admin.css paints them with
+   `background-color: var(--ffg-emerald-800)`, but in dark mode that token is a
+   PALE tint (#cfe4d8) while the label stays #ffffff — so the button looked like
+   washed-out white with invisible text.
+
+   Flattened onto the same emerald gradient used by the admin panels, so the
+   buttons match the sidebar / table-header style exactly.
+   -------------------------------------------------------------------------- */
+html.dark-mode .btn-admin {
+    background: linear-gradient(135deg, var(--ffg-emerald-grad-start), var(--ffg-emerald-grad-end)) !important;
+    border: 1px solid var(--ffg-line-strong) !important;
+    color: #ffffff !important;
+}
+
+html.dark-mode .btn-admin:hover,
+html.dark-mode .btn-admin:focus {
+    background: linear-gradient(135deg, var(--ffg-emerald-grad-end), #1e4d39) !important;
+    border-color: var(--ffg-gold-500) !important;
+    color: var(--ffg-gold-400) !important;
+}
+
+/* Outline variant: transparent plate with a readable emerald label. The light
+   theme uses a fixed #cfc6b5 border, which is too pale on a dark page. */
+html.dark-mode .btn-outline-admin {
+    background-color: transparent !important;
+    border: 1px solid var(--ffg-line-strong) !important;
+    color: var(--ffg-ink) !important;
+}
+
+html.dark-mode .btn-outline-admin:hover,
+html.dark-mode .btn-outline-admin:focus,
+html.dark-mode .btn-outline-admin.active {
+    background: linear-gradient(135deg, var(--ffg-emerald-grad-start), var(--ffg-emerald-grad-end)) !important;
+    border-color: var(--ffg-emerald-grad-start) !important;
+    color: #ffffff !important;
+}
+
+/* Featured dashboard stat card — emerald sweep + gold radial accent */
+html.dark-mode .ffg-stat-card.is-featured {
+    background:
+        radial-gradient(280px 160px at 100% 0%, rgba(201, 162, 39, 0.28), transparent 68%),
+        linear-gradient(140deg, var(--ffg-emerald-grad-start), var(--ffg-emerald-grad-end)) !important;
+    border-color: rgba(201, 162, 39, 0.3) !important;
+    color: #ffffff;
+}
+
+/* Report tile icon plate */
+html.dark-mode .ffg-report-tile .tile-icon {
+    background: linear-gradient(150deg, var(--ffg-emerald-grad-start), var(--ffg-emerald-grad-end)) !important;
+    color: var(--ffg-gold-400);
+}
+
+/* Bulk action bar */
+html.dark-mode .bulk-action-bar {
+    background: linear-gradient(120deg, var(--ffg-emerald-grad-start), var(--ffg-emerald-grad-end)) !important;
+    color: #ffffff;
+}
+
+/* Gold action buttons used throughout the admin forms */
+html.dark-mode .btn-orange,
+html.dark-mode .btn-ffg-gold {
+    background: var(--ffg-gold-500) !important;
+    background-image: none !important;
+}
+
+html.dark-mode .btn-orange:hover,
+html.dark-mode .btn-orange:focus,
+html.dark-mode .btn-ffg-gold:hover,
+html.dark-mode .btn-ffg-gold:focus {
+    background: var(--ffg-gold-400) !important;
+    background-image: none !important;
+}
+
+/* ==========================================================================
+   PRIMARY GREEN BUTTON (.btn-ffg)
+
+   Used by the header's "Admin Panel" button, "Explore the Menu", and every
+   other primary call to action. It builds a gradient from the emerald tokens,
+   which flip to light tints in dark mode (emerald-700 -> pale sage,
+   emerald-900 -> near-white). The result was a near-white pill carrying
+   #ffffff text, so the label was barely legible.
+
+   Flattened to the same solid emerald plate used by the sidebar, table headers
+   and menu hero, so all solid green surfaces match exactly.
+   ========================================================================== */
+html.dark-mode .btn-ffg {
+    background: var(--ffg-emerald-plate) !important;
+    background-image: none !important;
+    border-color: var(--ffg-line-strong) !important;
+    color: #ffffff !important;
+}
+
+/* Hover / focus: step up onto the overlay surface with a gold rim, rather than
+   swapping one near-white gradient for another. */
+html.dark-mode .btn-ffg:hover,
+html.dark-mode .btn-ffg:focus {
+    background: var(--ffg-surface-2) !important;
+    background-image: none !important;
+    border-color: var(--ffg-gold-500) !important;
+    color: var(--ffg-gold-400) !important;
+}
+
+/* Active pagination page — shares the same emerald gradient, and rendered as
+   plain Bootstrap blue in dark mode. Match the other solid brand surfaces. */
+html.dark-mode .ffg-pagination .page-item.active .page-link {
+    background: var(--ffg-emerald-plate) !important;
+    background-image: none !important;
+    border-color: var(--ffg-emerald-plate) !important;
+    color: #ffffff !important;
+}
+
+/* ==========================================================================
+   HOME PAGE: solid surfaces instead of gradients
+
+   Every gradient on the home page is flattened here.
+
+   The CTA band and feature icons used the emerald tokens that flip to light
+   shades in dark mode, so they rendered near-white with white text on top.
+
+   The hero and carousel sit on top of photos. Their gradients are replaced by
+   a UNIFORM tint built with linear-gradient(<same colour>, <same colour>).
+   That is a flat single-colour wash: the photo still shows through, but the
+   left-to-right brightness fade is gone, so the white headline keeps readable
+   contrast across the whole panel.
+   ========================================================================== */
+
+/* ---------- Hero banner + carousel slides ---------- */
+/*
+   These are intentionally NOT overridden here.
+
+   The photo dimming is defined once, in theme-independent black, in index.css
+   (`.ffg-hero` background gradient and `.ffg-slide::after`). Both themes share
+   it, so the pictures look identical in light and dark mode — overriding them
+   for dark mode would reintroduce a difference between the themes.
+*/
+
+/* ---------- Brand mark (logo plate) ---------- */
+html.dark-mode .ffg-brand-mark {
+    background: var(--ffg-panel-solid-deep) !important;
+    background-image: none !important;
+}
+
+/* ==========================================================================
+   HOME / STOREFRONT: components that were never flattened
+
+   These four build a gradient from --ffg-emerald-*, which flips to a light
+   tint in dark mode, so they rendered as near-white plates with pale text on
+   top (the Menu hero was effectively unreadable). Same fix as the CTA band:
+   a solid brand plate instead of the gradient.
+   ========================================================================== */
+
+/* Menu page hero — the most visible of the four */
+html.dark-mode .ffg-menu-hero {
+    background: var(--ffg-emerald-plate) !important;
+    background-image: none !important;
+    color: #ffffff;
+}
+
+/* Selected category pill in the menu filter panel */
+html.dark-mode .ffg-category-pill.active {
+    background: var(--ffg-gold-500) !important;
+    background-image: none !important;
+    border-color: var(--ffg-gold-500) !important;
+    color: var(--ffg-emerald-deep) !important;
+}
+
+/* Profile page header banner */
+html.dark-mode .ffg-profile-banner {
+    background: var(--ffg-emerald-plate) !important;
+    background-image: none !important;
+}
+
+/* Small decorative rule under headings */
+html.dark-mode .ffg-rule {
+    background: var(--ffg-gold-400) !important;
+    background-image: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   Category badge on the Menu food cards (top-left of the dish photo)
+
+   menu.css hard-codes a CREAM pill for this badge
+   (background: rgba(250, 247, 240, 0.94)) and colours the label with
+   --ffg-emerald-900. In dark mode that token is near-white (#e9efe9), so the
+   category name was near-white text on a near-white pill — effectively
+   invisible, leaving a blank white blob on every card.
+
+   Dark mode gets a deep emerald plate with a gold label, which also reads
+   clearly against any food photo underneath.
+   -------------------------------------------------------------------------- */
+html.dark-mode .ffg-product-media .ffg-tag {
+    background: rgba(8, 37, 27, 0.92) !important;
+    color: var(--ffg-gold-400) !important;
+    border: 1px solid rgba(201, 162, 39, 0.45) !important;
+    box-shadow: 0 6px 14px -10px rgba(0, 0, 0, 0.9);
+}
+
+/* Call-to-action band at the foot of the home page */
+html.dark-mode .ffg-cta-band {
+    background: var(--ffg-panel-solid) !important;
+    background-image: none !important;
+    color: #ffffff;
+}
+
+/* Feature icon plates ("Live table service", etc.) */
+html.dark-mode .ffg-feature-icon {
+    background: var(--ffg-panel-solid-deep) !important;
+    background-image: none !important;
+    color: var(--ffg-gold-400);
 }
 
 html.dark-mode .card-header {
@@ -190,22 +526,8 @@ html.dark-mode .table-hover > tbody > tr:hover > * {
     background-color: rgba(201, 162, 39, 0.08) !important;
 }
 
-html.dark-mode .form-control,
-html.dark-mode .form-select {
-    background-color: var(--ffg-cream-alt) !important;
-    color: var(--ffg-ink) !important;
-    border-color: var(--ffg-line) !important;
-}
-
-html.dark-mode .form-control::placeholder {
-    color: var(--ffg-muted) !important;
-}
-
-html.dark-mode .form-control:focus,
-html.dark-mode .form-select:focus {
-    border-color: var(--ffg-gold-500) !important;
-    box-shadow: 0 0 0 0.22rem rgba(201, 162, 39, 0.25) !important;
-}
+/* Form controls are handled in the "depth" section below, where they sit one
+   step darker than their card so fields read as inset. */
 
 html.dark-mode .input-group-text {
     background-color: var(--ffg-cream-alt) !important;
@@ -240,25 +562,8 @@ html.dark-mode .progress-bar {
     color: #0b1411;
 }
 
-/* Dropdowns */
-html.dark-mode .dropdown-menu {
-    background-color: var(--ffg-surface) !important;
-    border-color: var(--ffg-line) !important;
-}
-
-html.dark-mode .dropdown-item {
-    color: var(--ffg-ink) !important;
-}
-
-html.dark-mode .dropdown-item:hover,
-html.dark-mode .dropdown-item:focus {
-    background-color: var(--ffg-cream-alt) !important;
-    color: var(--ffg-gold-400) !important;
-}
-
-html.dark-mode .dropdown-divider {
-    border-color: var(--ffg-line) !important;
-}
+/* Dropdowns are handled in the "depth" section below, where they are placed on
+   the overlay surface (--ffg-surface-2) with a real shadow. */
 
 /* Alerts */
 html.dark-mode .alert-success {
@@ -346,6 +651,29 @@ html.dark-mode .ffg-footer {
     background: #050f0c;
 }
 
+/* The footer paints a gold radial glow in the top-right corner. It reads as a
+   light-theme accent, so drop it — the footer keeps its solid dark plate. */
+html.dark-mode .ffg-footer::before {
+    display: none !important;
+}
+
+/* ---------- Home page accents ---------- */
+
+/* The "View full menu" underline is a fixed dark emerald
+   (rgba(23, 87, 65, 0.35)), which disappears on the dark page. The label text
+   already adapts via --ffg-emerald-700; only the rule needed fixing. */
+html.dark-mode .ffg-section-link {
+    border-bottom-color: var(--ffg-line) !important;
+}
+
+/* Carousel arrow buttons: fixed rgba(8,37,27,.72) plate. Slightly stronger and
+   with a brighter rim so the controls stay visible over a bright photo. */
+html.dark-mode .carousel-control-prev-icon,
+html.dark-mode .carousel-control-next-icon {
+    background-color: rgba(8, 37, 27, 0.92) !important;
+    border-color: rgba(255, 255, 255, 0.35) !important;
+}
+
 /* Bootstrap close button visibility */
 html.dark-mode .btn-close {
     filter: invert(1) grayscale(100%) brightness(200%);
@@ -375,4 +703,201 @@ html.dark-mode .btn:focus-visible {
 /* Native radios / checkboxes pick up the brand accent */
 html.dark-mode {
     accent-color: var(--ffg-gold-500);
+}
+
+/* ==========================================================================
+   REDESIGN: depth, layering and polish
+   ========================================================================== */
+
+/* ---------- Surfaces that float above the page ---------- */
+/* Dropdowns, modals and the mobile navbar all sit on surface-2 so they read
+   as a layer above the cards rather than the same plane. */
+html.dark-mode .dropdown-menu {
+    background-color: var(--ffg-surface-2) !important;
+    border-color: var(--ffg-line-strong) !important;
+    color: var(--ffg-ink) !important;
+    box-shadow: var(--ffg-shadow) !important;
+}
+
+html.dark-mode .dropdown-item {
+    color: var(--ffg-ink) !important;
+}
+
+html.dark-mode .dropdown-item:hover,
+html.dark-mode .dropdown-item:focus {
+    background-color: rgba(201, 162, 39, 0.12) !important;
+    color: var(--ffg-gold-400) !important;
+}
+
+html.dark-mode .dropdown-divider {
+    border-color: var(--ffg-line) !important;
+}
+
+/* Cards get the new measured shadow so they lift off the page */
+html.dark-mode .card,
+html.dark-mode .admin-table-card,
+html.dark-mode .ffg-stat-card {
+    box-shadow: var(--ffg-shadow-sm) !important;
+}
+
+html.dark-mode .card:hover,
+html.dark-mode .ffg-stat-card:hover {
+    box-shadow: var(--ffg-shadow) !important;
+}
+
+/* Modal dialog floats highest */
+html.dark-mode .modal-content {
+    background-color: var(--ffg-surface-2) !important;
+    border-color: var(--ffg-line-strong) !important;
+    color: var(--ffg-ink) !important;
+    box-shadow: var(--ffg-shadow-lg) !important;
+}
+
+html.dark-mode .modal-header,
+html.dark-mode .modal-footer {
+    border-color: var(--ffg-line) !important;
+}
+
+/* Mobile navbar panel — only when the nav is actually collapsed. At lg+ the
+   collapse is displayed inline inside the header, where an overlay background
+   would paint a stray band across the bar. */
+@media (max-width: 991.98px) {
+    html.dark-mode .navbar-collapse {
+        background-color: var(--ffg-surface-2);
+        border-radius: 0 0 16px 16px;
+        padding: 0.75rem;
+        margin-top: 0.5rem;
+    }
+}
+
+/* ---------- Inputs sit one step above their card ---------- */
+html.dark-mode .form-control,
+html.dark-mode .form-select {
+    background-color: var(--ffg-bg) !important;
+    border-color: var(--ffg-line) !important;
+    color: var(--ffg-ink) !important;
+}
+
+html.dark-mode .form-control::placeholder {
+    color: var(--ffg-muted) !important;
+    opacity: 1;
+}
+
+html.dark-mode .form-control:focus,
+html.dark-mode .form-select:focus {
+    background-color: var(--ffg-bg) !important;
+    border-color: var(--ffg-gold-500) !important;
+    color: var(--ffg-ink) !important;
+}
+
+/* ---------- File inputs ("Choose File" button) ---------- */
+/*
+   <input type="file"> renders a native button that is painted by the browser,
+   not by CSS on the input itself. `color-scheme: dark` does NOT restyle it, so
+   it stayed white with pale text on the dark field (Edit Product image upload
+   and the Profile photo upload).
+
+   ::file-selector-button is the standard pseudo-element; the -webkit- prefix
+   is still required by Chromium/Edge/older Safari and must be declared
+   separately (a browser drops the whole rule if it does not know one of the
+   selectors in a list).
+*/
+html.dark-mode input[type="file"] {
+    color: var(--ffg-muted) !important;
+}
+
+html.dark-mode input[type="file"]::-webkit-file-upload-button {
+    background: linear-gradient(135deg, var(--ffg-emerald-grad-start), var(--ffg-emerald-grad-end));
+    border: 1px solid var(--ffg-line-strong);
+    border-radius: 999px;
+    color: #ffffff;
+    font-weight: 600;
+    padding: 0.32rem 0.9rem;
+    margin-right: 0.75rem;
+    cursor: pointer;
+}
+
+html.dark-mode input[type="file"]::file-selector-button {
+    background: linear-gradient(135deg, var(--ffg-emerald-grad-start), var(--ffg-emerald-grad-end));
+    border: 1px solid var(--ffg-line-strong);
+    border-radius: 999px;
+    color: #ffffff;
+    font-weight: 600;
+    padding: 0.32rem 0.9rem;
+    margin-right: 0.75rem;
+    cursor: pointer;
+}
+
+html.dark-mode input[type="file"]::-webkit-file-upload-button:hover {
+    background: linear-gradient(135deg, var(--ffg-emerald-grad-end), #1e4d39);
+    border-color: var(--ffg-gold-500);
+    color: var(--ffg-gold-400);
+}
+
+html.dark-mode input[type="file"]::file-selector-button:hover {
+    background: linear-gradient(135deg, var(--ffg-emerald-grad-end), #1e4d39);
+    border-color: var(--ffg-gold-500);
+    color: var(--ffg-gold-400);
+}
+
+/* form-control-sm is used on the profile upload — keep the pill compact */
+html.dark-mode .form-control-sm[type="file"]::-webkit-file-upload-button {
+    padding: 0.16rem 0.7rem;
+    font-size: 0.8rem;
+}
+
+html.dark-mode .form-control-sm[type="file"]::file-selector-button {
+    padding: 0.16rem 0.7rem;
+    font-size: 0.8rem;
+}
+
+/* ---------- Text selection ---------- */
+html.dark-mode ::selection {
+    background-color: rgba(211, 171, 58, 0.35);
+    color: #ffffff;
+}
+
+/* ---------- Scrollbars ---------- */
+html.dark-mode {
+    scrollbar-color: #35513f var(--ffg-bg);
+    scrollbar-width: thin;
+}
+
+html.dark-mode ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+}
+
+html.dark-mode ::-webkit-scrollbar-track {
+    background: var(--ffg-bg);
+}
+
+html.dark-mode ::-webkit-scrollbar-thumb {
+    background: #35513f;
+    border-radius: 8px;
+    border: 3px solid var(--ffg-bg);
+}
+
+html.dark-mode ::-webkit-scrollbar-thumb:hover {
+    background: #46685a;
+}
+
+/* ---------- Images ---------- */
+/*
+   Photos are deliberately NOT dimmed in dark mode. An earlier revision applied
+   `filter: brightness(0.94) contrast(1.02)` to every <img>, which made the food
+   photography look washed-out and grey next to light mode.
+
+   The hero banner and carousel already have their own flat tint overlays to keep
+   white captions readable, so no extra dimming is needed on the images
+   themselves.
+*/
+
+/* ---------- Consistent focus ring ---------- */
+html.dark-mode a:focus-visible,
+html.dark-mode input:focus-visible,
+html.dark-mode select:focus-visible,
+html.dark-mode textarea:focus-visible {
+    outline: 2px solid var(--ffg-gold-400);
+    outline-offset: 2px;
 }

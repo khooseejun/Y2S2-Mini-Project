@@ -351,3 +351,154 @@
         position: static;
     }
 }
+
+/* ==========================================================================
+   RESPONSIVE: admin dashboard
+   The base layout already uses col-lg-3 / col-lg-9, so the sidebar stacks
+   below 992px. These rules make the stacked version and the data tables
+   usable on narrow screens.
+   ========================================================================== */
+
+/* ---------- Sidebar on tablet / phone ---------- */
+@media (max-width: 991.98px) {
+    /* Below lg the sidebar is hidden behind .admin-nav-toggle-bar (see the
+       collapse wrapper in _AdminLayout.cshtml) so it no longer pushes the
+       page content down. When shown, it stays a normal vertical list, which
+       keeps the nested Reports submenu working as a real collapsible. */
+    .admin-sidebar {
+        position: static;
+        padding: 1.1rem 1rem;
+        border-radius: 18px;
+        margin-bottom: 0.5rem;
+    }
+}
+
+/* ---------- Page header + filter toolbars ---------- */
+@media (max-width: 767.98px) {
+    .admin-page-header {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 0.75rem;
+    }
+
+    .admin-page-header > div {
+        width: 100%;
+    }
+
+    /* Action groups wrap onto their own lines instead of overflowing */
+    .admin-page-header .d-flex,
+    .admin-bulk-bar,
+    .bulk-action-bar {
+        flex-wrap: wrap;
+        width: 100%;
+    }
+
+    /* Search inputs and date pickers go full width when stacked */
+    .admin-search {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    /* Filter controls carry inline fixed widths (e.g. style="width:180px").
+       An attribute selector overrides those without editing every view. */
+    .admin-page-header input[style*="width"],
+    .admin-page-header select[style*="width"],
+    .admin-page-header .form-control[style*="width"],
+    .admin-page-header .form-select[style*="width"],
+    .admin-page-header form > input[style*="width"],
+    .admin-page-header form > select[style*="width"] {
+        width: 100% !important;
+        min-width: 0 !important;
+        flex: 1 1 100%;
+    }
+}
+
+/* ---------- Data tables ---------- */
+/* Wrapped tables scroll horizontally instead of overflowing the page. */
+@media (max-width: 991.98px) {
+    /* Bootstrap's .overflow-hidden utility uses !important, so it has to be
+       overridden explicitly here for the table cards to scroll. */
+    .admin-table-card,
+    .admin-table-card.overflow-hidden {
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .admin-table-card > .table {
+        min-width: 640px;
+    }
+
+    /* Slightly tighter cells so more columns fit before scrolling */
+    .admin-table-card .table > :not(caption) > * > * {
+        padding-left: 0.6rem;
+        padding-right: 0.6rem;
+    }
+
+    .admin-table-card thead th {
+        white-space: nowrap;
+    }
+}
+
+/* ---------- Stat / summary cards ---------- */
+@media (max-width: 575.98px) {
+    .admin-page-header h2 {
+        font-size: 1.35rem;
+    }
+
+    /* Keep the big numbers legible without overflowing their card */
+    .card .display-6 {
+        font-size: 1.4rem;
+        line-height: 1.2;
+    }
+
+    /* Inline fixed-width filter controls become fluid */
+    .admin-page-header input[style*="width"],
+    .admin-page-header select[style*="width"],
+    .admin-page-header .form-control[style*="width"],
+    .admin-page-header .form-select[style*="width"] {
+        width: 100% !important;
+    }
+}
+
+/* ==========================================================================
+   Collapsible admin sidebar toggle (narrow windows)
+   Sits above the content; reveals the sidebar inline. Hidden at lg+, where
+   the sidebar is always visible.
+   ========================================================================== */
+.admin-nav-toggle-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 0.75rem;
+    padding: 0.75rem 1.1rem;
+    margin-bottom: 0.75rem;
+    border: 1px solid rgba(201, 162, 39, 0.35);
+    border-radius: 14px;
+    background: var(--ffg-surface);
+    color: var(--ffg-emerald-800);
+    font-weight: 700;
+    font-size: 0.9rem;
+    box-shadow: var(--ffg-shadow-sm);
+    transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+}
+
+.admin-nav-toggle-bar:hover {
+    border-color: var(--ffg-gold-500);
+    color: var(--ffg-emerald-700);
+}
+
+.admin-nav-toggle-bar:focus-visible {
+    outline: 2px solid var(--ffg-gold-500);
+    outline-offset: 2px;
+}
+
+.admin-toggle-chev {
+    transition: transform 0.2s ease;
+    font-size: 0.85rem;
+}
+
+.admin-nav-toggle-bar[aria-expanded="true"] .admin-toggle-chev {
+    transform: rotate(180deg);
+}

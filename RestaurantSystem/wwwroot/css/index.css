@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    FFG RESTAURANT — HOME PAGE
    ========================================================================== */
 
@@ -10,8 +10,12 @@
     min-height: 580px;
     display: flex;
     align-items: center;
+    /* Black dim over the photo. Theme-independent on purpose: the same dim is
+       used in light and dark mode, so the hero reads identically in both.
+       90% -> 45% keeps the left side dark enough for the white headline while
+       letting the restaurant interior show through on the right. */
     background:
-        linear-gradient(115deg, rgba(8, 37, 27, 0.94) 8%, rgba(8, 37, 27, 0.72) 45%, rgba(8, 37, 27, 0.35) 100%),
+        linear-gradient(115deg, rgba(0, 0, 0, 0.9) 8%, rgba(0, 0, 0, 0.64) 45%, rgba(0, 0, 0, 0.32) 100%),
         url('/images/restaurant-bg.jpg') center/cover no-repeat;
     box-shadow: 0 40px 80px -50px rgba(8, 37, 27, 0.85);
 }
@@ -193,7 +197,10 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, rgba(8, 37, 27, 0.85) 0%, rgba(8, 37, 27, 0.45) 45%, rgba(8, 37, 27, 0.05) 100%);
+    /* Black dim over the dish photo — theme-independent, so every slide looks
+       the same in light and dark mode. Darker on the caption side so the white
+       title stays readable, fading out to let the food show on the right. */
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.42) 45%, rgba(0, 0, 0, 0.06) 100%);
 }
 
 .ffg-slide-body {
@@ -322,5 +329,226 @@
     .ffg-hero-stat {
         padding-right: 1.25rem;
         margin-right: 1.25rem;
+    }
+}
+
+/* ==========================================================================
+   RESPONSIVE: home page (hero + carousel)
+   ========================================================================== */
+
+@media (max-width: 575.98px) {
+    .ffg-hero {
+        padding: 2rem 1.25rem;
+        border-radius: 20px;
+    }
+
+    .ffg-hero-title {
+        font-size: clamp(1.9rem, 9vw, 2.4rem);
+        line-height: 1.08;
+        margin-bottom: 0.9rem;
+    }
+
+    .ffg-hero-lead {
+        font-size: 0.92rem;
+        line-height: 1.6;
+        margin-bottom: 1.4rem;
+    }
+
+    /* Full-width stacked CTAs read better than two cramped buttons */
+    .ffg-hero-actions {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.6rem;
+    }
+
+    .ffg-hero-actions > .btn,
+    .ffg-hero-actions > a {
+        width: 100%;
+        justify-content: center;
+    }
+
+    /* Stats go two-up instead of squashed into one row */
+    .ffg-hero-stats {
+        flex-wrap: wrap;
+        gap: 1rem 0;
+    }
+
+    .ffg-hero-stat {
+        flex: 0 0 50%;
+        margin-right: 0;
+        padding-right: 0.5rem;
+    }
+
+    /* Keep each stat label on one line so neighbours do not collide */
+    .ffg-hero-stat .label {
+        font-size: 0.62rem;
+        letter-spacing: 0.08em;
+        white-space: nowrap;
+    }
+
+    .ffg-hero-stat .value {
+        font-size: 1.25rem;
+    }
+
+    /* Carousel: shorter, and the slide copy must not overflow */
+    .carousel-banner-inner {
+        height: 230px;
+    }
+
+    .ffg-carousel {
+        border-radius: 18px;
+    }
+
+    .ffg-slide-body {
+        padding: 1rem 1.1rem;
+    }
+
+    .ffg-slide-body h3 {
+        font-size: 1.15rem;
+    }
+
+    .ffg-slide-body p {
+        font-size: 0.82rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+}
+
+/* Landscape phones: height is the constraint, so keep the hero compact */
+@media (max-height: 480px) and (orientation: landscape) {
+    .ffg-hero {
+        padding-top: 1.5rem;
+        padding-bottom: 1.5rem;
+    }
+
+    .ffg-hero-title {
+        font-size: 1.9rem;
+    }
+
+    .carousel-banner-inner {
+        height: 220px;
+    }
+}
+
+/* ==========================================================================
+   Top-selling carousel: Previous / Next buttons + dot indicators
+   Replaces the tiny edge arrows with clear, labelled, touch-sized buttons that
+   sit inside the card, bottom-left / bottom-right, clear of the dish title.
+   Colours come from --ffg-* tokens, so dark mode needs no extra rules.
+   ========================================================================== */
+.ffg-carousel-nav {
+    position: absolute;
+    /* Top-right corner: the caption is bottom-aligned inside the slide, so the
+       bottom edge is already busy with the dish name and the sold counter. */
+    right: 1.1rem;
+    top: 1.1rem;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.ffg-carousel-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;                       /* comfortable touch target */
+    padding: 0.55rem 1.15rem;
+    border-radius: 999px;
+    border: 1px solid rgba(201, 162, 39, 0.5);
+    /* Deep emerald in BOTH themes. --ffg-emerald-plate only exists inside
+       dark-mode.css, so referencing it would leave the button transparent in
+       light mode; --ffg-emerald-deep falls back to the literal if absent. */
+    background: var(--ffg-emerald-plate, #0d3226);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 0.85rem;
+    line-height: 1;
+    box-shadow: 0 10px 22px -14px rgba(0, 0, 0, 0.95);
+    cursor: pointer;
+    transition: background-color 0.18s ease, border-color 0.18s ease,
+                color 0.18s ease, transform 0.18s ease;
+}
+
+.ffg-carousel-btn i {
+    font-size: 0.8rem;
+}
+
+.ffg-carousel-btn:hover {
+    background: var(--ffg-gold-500);
+    border-color: var(--ffg-gold-500);
+    color: var(--ffg-emerald-deep);
+    transform: translateY(-1px);
+}
+
+.ffg-carousel-btn:active {
+    transform: translateY(0);
+}
+
+.ffg-carousel-btn:focus-visible {
+    outline: 2px solid var(--ffg-gold-400);
+    outline-offset: 3px;
+}
+
+/* ---------- Dot indicators ---------- */
+/* Pinned to the top-left, opposite the nav buttons, so neither collides with
+   the bottom-aligned caption. */
+.ffg-carousel-dots {
+    z-index: 3;
+    position: absolute;
+    left: 1.2rem;
+    right: auto;
+    top: 1.6rem;
+    bottom: auto;
+    margin: 0;
+    gap: 0.4rem;
+    justify-content: flex-start;
+}
+
+.ffg-carousel-dots [data-bs-target] {
+    width: 22px;
+    height: 5px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.45);
+    border: none;
+    opacity: 1;
+    transition: background-color 0.2s ease, width 0.2s ease;
+}
+
+.ffg-carousel-dots .active {
+    width: 34px;
+    background-color: var(--ffg-gold-400);
+}
+
+/* Keep Bootstrap's default 8%-wide edge controls out of the way — the labelled
+   buttons replace them. */
+.ffg-carousel .carousel-control-prev,
+.ffg-carousel .carousel-control-next {
+    display: none;
+}
+
+/* ---------- Phones: icon-only buttons so they never crowd the caption ------ */
+@media (max-width: 575.98px) {
+    .ffg-carousel-nav {
+        right: 0.7rem;
+        top: 0.7rem;
+        gap: 0.45rem;
+    }
+
+    .ffg-carousel-btn {
+        padding: 0.5rem 0.8rem;
+        min-width: 44px;
+        justify-content: center;
+    }
+
+    .ffg-carousel-btn-label {
+        display: none;
+    }
+
+    .ffg-carousel-dots {
+        left: 0.75rem;
+        top: 1.1rem;
     }
 }
