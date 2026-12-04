@@ -212,6 +212,16 @@
     </table>
 </div>
 
+@{
+    // Filters travel into the pager links so paging keeps the current search/status.
+    ViewData["PagerRouteValues"] = new Dictionary<string, string?>
+    {
+        ["status"] = selectedStatus == "ALL" ? null : selectedStatus,
+        ["search"] = string.IsNullOrWhiteSpace(search) ? null : search
+    };
+}
+<partial name="_Pager" />
+
 @section Scripts {
     <script>
         $(function() {

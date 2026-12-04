@@ -136,3 +136,13 @@
         </tbody>
     </table>
 </div>
+
+@{
+    // Filters travel into the pager links so paging keeps the current role/search.
+    ViewData["PagerRouteValues"] = new Dictionary<string, string?>
+    {
+        ["role"] = selectedRole == "ALL" ? null : selectedRole,
+        ["search"] = string.IsNullOrWhiteSpace(search) ? null : search
+    };
+}
+<partial name="_Pager" />

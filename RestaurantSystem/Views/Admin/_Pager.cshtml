@@ -1,0 +1,99 @@
+@*
+    Shared pager for the admin list tables.
+
+    Displays "Showing x–y of z" with Previous / page numbers / Next below the table.
+    TotalPages, Page, TotalRows, FirstRowOnPage and LastRowOnPage are published by
+    AdminController.SetPagingInfo via ViewBag.
+
+    Every link preserves the page's current filters through the ViewBag values the
+    calling action already sets (Search, SelectedStatus, SelectedRole, DateParam...),
+    passed in with ViewData so each view can supply only what it uses.
+*@
+@{
+    int page = (int)(ViewBag.Page ?? 1);
+    int totalPages = (int)(ViewBag.TotalPages ?? 1);
+    int totalRows = (int)(ViewBag.TotalRows ?? 0);
+    int firstRow = (int)(ViewBag.FirstRowOnPage ?? 0);
+    int lastRow = (int)(ViewBag.LastRowOnPage ?? 0);
+
+    // The action that rendered this page, so the pager links point back at it.
+    string actionName = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+
+    // Extra route values (filters) supplied by the calling view.
+    var routeValues = ViewData["PagerRouteValues"] as Dictionary<string, string?>
+                ?? new Dictionary<string, string?>();
+
+    // Build the windowed list of page numbers: 1 … 4 5 [6] 7 8 … 12
+    var pagesToShow = new List<int>();
+    const int window = 2;
+    for (int i = 1; i <= totalPages; i++)
+    {
+        if (i == 1 || i == totalPages || Math.Abs(i - page) <= window)
+        {
+            pagesToShow.Add(i);
+        }
+    }
+}
+
+@if (totalRows > 0)
+{
+    <div class="admin-pager">
+        <div class="admin-pager-summary">
+            Showing <strong>@firstRow&ndash;@lastRow</strong> of <strong>@totalRows</strong>
+        </div>
+
+        @if (totalPages > 1)
+        {
+            <nav aria-label="Table pages">
+                <ul class="ffg-pagination pagination mb-0">
+
+                    @* Previous *@
+                    <li class="page-item @(page <= 1 ? "disabled" : "")">
+                        <a class="page-link" aria-label="Previous page"
+                           asp-action="@actionName" asp-all-route-data="@WithPage(routeValues, Math.Max(1, page - 1))">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </a>
+                    </li>
+
+                    @{
+                        int previousShown = 0;
+                    }
+                    @foreach (var p in pagesToShow)
+                    {
+                        // Insert an ellipsis when page numbers are skipped.
+                        if (previousShown > 0 && p - previousShown > 1)
+                        {
+                            <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                        }
+                        <li class="page-item @(p == page ? "active" : "")">
+                            <a class="page-link" asp-action="@actionName"
+                               asp-all-route-data="@WithPage(routeValues, p)"
+                               aria-current="@(p == page ? "page" : null)">@p</a>
+                        </li>
+                        previousShown = p;
+                    }
+
+                    @* Next *@
+                    <li class="page-item @(page >= totalPages ? "disabled" : "")">
+                        <a class="page-link" aria-label="Next page"
+                           asp-action="@actionName" asp-all-route-data="@WithPage(routeValues, Math.Min(totalPages, page + 1))">
+                            Next <i class="fa-solid fa-chevron-right"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    </div>
+}
+
+@functions {
+    /// <summary>Copies the current filters and overrides the page number.</summary>
+    private static Dictionary<string, string?> WithPage(Dictionary<string, string?> source, int page)
+    {
+        var copy = new Dictionary<string, string?>(source)
+        {
+            ["page"] = page.ToString()
+        };
+        return copy;
+    }
+}

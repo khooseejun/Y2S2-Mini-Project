@@ -31,6 +31,57 @@ namespace RestaurantSystem.Controllers
         // app was launched from — e.g. Visual Studio, `dotnet run`, or IIS Express.
         private string ImagesFolder => Path.Combine(env.WebRootPath, "images");
 
+        // ==========================================
+        // Table paging
+        //
+        // Every admin list table shows at most 24 rows per page. Paging is applied
+        // AFTER any filtering so the page numbers always describe the filtered set.
+        // ==========================================
+        public const int AdminPageSize = 24;
+
+        /// <summary>
+        /// Publishes the paging state the _Pager partial renders.
+        /// </summary>
+        private void SetPagingInfo(int page, int totalPages, int totalRows)
+        {
+            ViewBag.Page = page;
+            ViewBag.TotalPages = totalPages;
+            ViewBag.TotalRows = totalRows;
+            ViewBag.PageSize = AdminPageSize;
+            // First and last row numbers shown on this page, for the "Showing x–y of z" caption.
+            ViewBag.FirstRowOnPage = totalRows == 0 ? 0 : ((page - 1) * AdminPageSize) + 1;
+            ViewBag.LastRowOnPage = Math.Min(page * AdminPageSize, totalRows);
+        }
+
+        /// <summary>
+        /// Slices an in-memory list to one page. Used where the rows are built by
+        /// joining several tables in memory (Orders, Reservations, Payments).
+        /// </summary>
+        private List<T> PageOf<T>(List<T> rows, ref int page)
+        {
+            var totalPages = Math.Max(1, (int)Math.Ceiling(rows.Count / (double)AdminPageSize));
+            page = Math.Clamp(page, 1, totalPages);
+
+            SetPagingInfo(page, totalPages, rows.Count);
+
+            return rows.Skip((page - 1) * AdminPageSize).Take(AdminPageSize).ToList();
+        }
+
+        /// <summary>
+        /// Slices an IQueryable in the database (Count + Skip/Take) so only one page
+        /// of rows is ever read.
+        /// </summary>
+        private List<T> PageOfQuery<T>(IQueryable<T> query, ref int page)
+        {
+            var totalRows = query.Count();
+            var totalPages = Math.Max(1, (int)Math.Ceiling(totalRows / (double)AdminPageSize));
+            page = Math.Clamp(page, 1, totalPages);
+
+            SetPagingInfo(page, totalPages, totalRows);
+
+            return query.Skip((page - 1) * AdminPageSize).Take(AdminPageSize).ToList();
+        }
+
         public IActionResult Dashboard()
         {
             var today = DateTime.Today;
@@ -56,9 +107,10 @@ namespace RestaurantSystem.Controllers
         // [Category CRUD] Category Management
         // ==========================================
 
-        public IActionResult Categories()
+        public IActionResult Categories(int page = 1)
         {
-            var categories = db.Categories.ToList();
+            // Count + Skip/Take happen in the database, so only one page of rows is read.
+            var categories = PageOfQuery(db.Categories.OrderBy(c => c.CategoryId), ref page);
             return View(categories);
         }
 
@@ -133,9 +185,10 @@ namespace RestaurantSystem.Controllers
         // [Product CRUD] Product Management
         // ==========================================
 
-        public IActionResult Products()
+        public IActionResult Products(int page = 1)
         {
-            var products = db.Products.Include(p => p.Category).ToList();
+            var products = PageOfQuery(
+                db.Products.Include(p => p.Category).OrderBy(p => p.ProductId), ref page);
             return View(products);
         }
 
@@ -280,7 +333,7 @@ namespace RestaurantSystem.Controllers
         // ==========================================
         // [GET: Admin/Orders] Order management list (status filter + search + order details)
         // ==========================================
-        public IActionResult Orders(string? status, string? search)
+        public IActionResult Orders(string? status, string? search, int page = 1)
         {
             IQueryable<Order> query = db.Orders;
 
@@ -307,7 +360,9 @@ namespace RestaurantSystem.Controllers
             ViewBag.SelectedStatus = string.IsNullOrEmpty(status) ? "ALL" : status;
             ViewBag.Search = search;
 
-            return View(orderVMs);
+            // The keyword search above runs in memory, so paging must happen after it —
+            // otherwise the page would slice the unfiltered list and show wrong rows.
+            return View(PageOf(orderVMs, ref page));
         }
 
         /// <summary>
@@ -517,7 +572,7 @@ namespace RestaurantSystem.Controllers
         // [Reservations] Admin reservation management (Workflow.md §3.6)
         // ==========================================
         [HttpGet]
-        public IActionResult Reservations(string? status, DateTime? date)
+        public IActionResult Reservations(string? status, DateTime? date, int page = 1)
         {
             ViewBag.ActiveMenu = "Reservations";
 
@@ -560,7 +615,7 @@ namespace RestaurantSystem.Controllers
             ViewBag.SelectedStatus = string.IsNullOrEmpty(status) ? "ALL" : status;
             ViewBag.SelectedDate = date?.ToString("yyyy-MM-dd");
 
-            return View(rows);
+            return View(PageOf(rows, ref page));
         }
 
         // [POST] Approve / reject / cancel / complete a reservation
@@ -667,7 +722,7 @@ namespace RestaurantSystem.Controllers
         // [Tables] Table management (Workflow.md §3.5)
         // ==========================================
         [HttpGet]
-        public IActionResult Tables()
+        public IActionResult Tables(int page = 1)
         {
             ViewBag.ActiveMenu = "Tables";
 
@@ -684,7 +739,7 @@ namespace RestaurantSystem.Controllers
                 })
                 .ToList();
 
-            return View(rows);
+            return View(PageOf(rows, ref page));
         }
 
         // [POST] Change a table's status
@@ -799,7 +854,7 @@ namespace RestaurantSystem.Controllers
         // [Payments] Payment management (Workflow.md §3.9, read-only view + receipts)
         // ==========================================
         [HttpGet]
-        public IActionResult Payments(string? status)
+        public IActionResult Payments(string? status, int page = 1)
         {
             ViewBag.ActiveMenu = "Payments";
 
@@ -837,7 +892,7 @@ namespace RestaurantSystem.Controllers
             ViewBag.TotalUnpaid = payments.Where(p => p.Status == RestaurantSystem.Models.PaymentStatus.Unpaid).Sum(p => p.Amount);
             ViewBag.TotalRefunded = payments.Where(p => p.Status == RestaurantSystem.Models.PaymentStatus.Refunded).Sum(p => p.Amount);
 
-            return View(rows);
+            return View(PageOf(rows, ref page));
         }
 
         // [POST] Mark a cash payment as settled
@@ -1165,7 +1220,7 @@ namespace RestaurantSystem.Controllers
         // ==========================================
         // [GET: Admin/UserManage] User management list (role filter + search)
         // ==========================================
-        public IActionResult UserManage(string? role, string? search)
+        public IActionResult UserManage(string? role, string? search, int page = 1)
         {
             IQueryable<User> query = db.Users;
 
@@ -1189,7 +1244,8 @@ namespace RestaurantSystem.Controllers
             ViewBag.SelectedRole = string.IsNullOrEmpty(role) ? "ALL" : role;
             ViewBag.Search = search;
 
-            return View(query.OrderBy(u => u.Role).ThenBy(u => u.Username).ToList());
+            // Filters above run in SQL, so paging can be pushed to the database too.
+            return View(PageOfQuery(query.OrderBy(u => u.Role).ThenBy(u => u.Username), ref page));
         }
 
         // ==========================================

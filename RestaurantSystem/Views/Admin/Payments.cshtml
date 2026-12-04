@@ -114,3 +114,12 @@
         </tbody>
     </table>
 </div>
+
+@{
+    // Filters travel into the pager links so paging keeps the current status.
+    ViewData["PagerRouteValues"] = new Dictionary<string, string?>
+    {
+        ["status"] = selectedStatus == "ALL" ? null : selectedStatus
+    };
+}
+<partial name="_Pager" />

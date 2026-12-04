@@ -485,19 +485,55 @@
     outline-offset: 2px;
 }
 
-/* Chevron points down when closed, flips up when open */
+/* The chevron is a static "open" hint — the drawer slides, it does not expand. */
 .ffg-toggle-chev {
-    transition: transform 0.2s ease;
     font-size: 0.85rem;
 }
 
-.ffg-filter-toggle[aria-expanded="true"] .ffg-toggle-chev {
-    transform: rotate(180deg);
-}
-
-/* Breathing room under the revealed panel on small screens */
+/* ==========================================================================
+   Filter drawer (narrow windows)
+   Below lg the filters slide in from the left over the product grid.
+   At lg+ `offcanvas-lg` makes the element a normal block again, so the
+   desktop column is unaffected.
+   ========================================================================== */
 @media (max-width: 991.98px) {
-    #menuFilters {
-        margin-bottom: 1.25rem;
+    .ffg-drawer {
+        background-color: var(--ffg-surface);
+        color: var(--ffg-ink);
+        /* Bootstrap sizes the drawer via this custom property (default 400px),
+           so a plain `width` would lose to it. */
+        --bs-offcanvas-width: 300px;
+        width: var(--bs-offcanvas-width);
+        max-width: 85vw;
+        border-right: 1px solid var(--ffg-line);
+    }
+
+    .ffg-drawer .offcanvas-header {
+        padding: 1rem 1.15rem;
+        border-bottom: 1px solid var(--ffg-line);
+    }
+
+    .ffg-drawer .offcanvas-title {
+        font-size: 1rem;
+        font-weight: 700;
+        margin: 0;
+        color: var(--ffg-ink);
+    }
+
+    .ffg-drawer .offcanvas-body {
+        padding: 1rem;
+        overflow-y: auto;
+    }
+
+    /* The drawer supplies the panel chrome, so the inner filter panel loses its
+       own card styling and sticky behaviour. */
+    .ffg-drawer .ffg-filter-panel {
+        position: static;
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        padding: 0;
+        margin: 0;
+        border-radius: 0;
     }
 }

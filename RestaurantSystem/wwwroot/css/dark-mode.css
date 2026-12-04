@@ -901,3 +901,41 @@ html.dark-mode textarea:focus-visible {
     outline: 2px solid var(--ffg-gold-400);
     outline-offset: 2px;
 }
+
+/* ==========================================================================
+   Off-canvas drawers (narrow windows)
+   The Menu filter drawer uses the theme surface; the admin drawer keeps its own
+   emerald plate (see admin.css) and only needs the header/close button to read
+   correctly on that background.
+   ========================================================================== */
+
+/* Standard drawer surface (Menu filters) */
+html.dark-mode .offcanvas {
+    background-color: var(--ffg-surface-2) !important;
+    color: var(--ffg-ink) !important;
+    border-color: var(--ffg-line) !important;
+}
+
+html.dark-mode .offcanvas-header {
+    border-color: var(--ffg-line) !important;
+}
+
+html.dark-mode .offcanvas-title {
+    color: var(--ffg-ink) !important;
+}
+
+/* A slightly deeper backdrop so the drawer stands out on a dark page */
+html.dark-mode .offcanvas-backdrop.show {
+    opacity: 0.65;
+}
+
+/* Admin drawer already has an emerald plate from admin.css — do not let the
+   generic rule above paint the theme surface over it. */
+html.dark-mode .admin-drawer {
+    background-color: transparent !important;
+    color: #ffffff !important;
+}
+
+html.dark-mode .admin-drawer .offcanvas-header {
+    border-color: rgba(255, 255, 255, 0.12) !important;
+}

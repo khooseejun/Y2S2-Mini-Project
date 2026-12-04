@@ -303,41 +303,39 @@
         })();
     </script>
 
-    <!-- Collapsible side menus (narrow windows) -->
+    <!-- Off-canvas side menus (narrow windows) -->
     <script>
         (function () {
-            // The admin sidebar remembers whether it was opened, so clicking through
+            // The admin drawer remembers whether it was left open, so clicking through
             // admin pages does not force the user to reopen it every time.
             var STORAGE_KEY = "ffg-admin-nav";
-            var sidebar = document.getElementById("adminSidebar");
-            var bar = document.querySelector(".admin-nav-toggle-bar");
+            var drawer = document.getElementById("adminSidebar");
 
-            // The Food Menu filter panel is intentionally NOT persisted: it should start
+            // The Food Menu filter drawer is intentionally NOT persisted: it starts
             // closed so the product grid is visible straight away.
 
-            if (!sidebar || !bar || typeof bootstrap === "undefined") return;
+            if (!drawer || typeof bootstrap === "undefined") return;
 
-            // Only apply the saved state while the menu is actually collapsible (< lg).
-            // Matches Bootstrap's lg breakpoint used by the d-lg-block wrapper.
+            // The drawer only exists below lg (the element carries offcanvas-lg).
             function isNarrow() {
                 return window.matchMedia("(max-width: 991.98px)").matches;
             }
 
             if (isNarrow() && localStorage.getItem(STORAGE_KEY) === "open") {
-                bootstrap.Collapse.getOrCreateInstance(sidebar, { toggle: false }).show();
+                bootstrap.Offcanvas.getOrCreateInstance(drawer, { backdrop: true }).show();
             }
 
             // Record every open/close so the choice survives navigation.
-            sidebar.addEventListener("shown.bs.collapse", function () {
+            drawer.addEventListener("shown.bs.offcanvas", function () {
                 localStorage.setItem(STORAGE_KEY, "open");
             });
 
-            sidebar.addEventListener("hidden.bs.collapse", function () {
+            drawer.addEventListener("hidden.bs.offcanvas", function () {
                 localStorage.setItem(STORAGE_KEY, "closed");
             });
 
-            // Widening the window past lg makes the collapse irrelevant; drop the
-            // stored value so resizing back down starts from a clean, closed state.
+            // Widening past lg turns the drawer back into a normal column; drop the
+            // stored value so resizing down again starts from a clean, closed state.
             window.addEventListener("resize", function () {
                 if (!isNarrow()) {
                     localStorage.removeItem(STORAGE_KEY);

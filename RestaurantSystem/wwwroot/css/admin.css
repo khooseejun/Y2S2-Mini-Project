@@ -462,9 +462,10 @@
 }
 
 /* ==========================================================================
-   Collapsible admin sidebar toggle (narrow windows)
-   Sits above the content; reveals the sidebar inline. Hidden at lg+, where
-   the sidebar is always visible.
+   Off-canvas admin drawer (narrow windows)
+   Below lg the sidebar lives in a drawer that slides in from the left.
+   The trigger sits where the old toggle bar was, so it is where users expect.
+   At lg+ `offcanvas-lg` turns the drawer back into the normal sidebar column.
    ========================================================================== */
 .admin-nav-toggle-bar {
     display: flex;
@@ -495,10 +496,112 @@
 }
 
 .admin-toggle-chev {
-    transition: transform 0.2s ease;
     font-size: 0.85rem;
 }
 
-.admin-nav-toggle-bar[aria-expanded="true"] .admin-toggle-chev {
-    transform: rotate(180deg);
+/* ---------- Drawer panel ---------- */
+@media (max-width: 991.98px) {
+    .admin-drawer {
+        /* Deep emerald plate, matching the sidebar it contains */
+        background:
+            radial-gradient(300px 180px at 100% 0%, rgba(201, 162, 39, 0.18), transparent 65%),
+            linear-gradient(165deg, var(--ffg-emerald-grad-start, #17402f), var(--ffg-emerald-deep, #08251b));
+        color: #ffffff;
+        /* Bootstrap sizes drawers via this custom property (default 400px). */
+        --bs-offcanvas-width: 300px;
+        width: var(--bs-offcanvas-width);
+        max-width: 85vw;
+        border-right: 1px solid rgba(201, 162, 39, 0.25);
+    }
+
+    .admin-drawer .offcanvas-header {
+        padding: 1rem 1.15rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .admin-drawer .offcanvas-title {
+        color: #ffffff;
+        font-size: 1rem;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .admin-drawer .offcanvas-body {
+        padding: 1rem;
+        overflow-y: auto;
+    }
+
+    /* Inside the drawer the sidebar is just the list of links — the drawer
+       itself already supplies the panel background. */
+    .admin-drawer .admin-sidebar {
+        background: transparent !important;
+        background-image: none !important;
+        border: none;
+        box-shadow: none;
+        border-radius: 0;
+        padding: 0;
+        position: static;
+    }
+}
+
+/* ==========================================================================
+   Admin table pager
+   Sits below each list table, outside the .table-responsive wrapper so it does
+   not scroll horizontally with the table.
+   ========================================================================== */
+.admin-pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.9rem 1.15rem;
+    border-top: 1px solid var(--ffg-line);
+}
+
+.admin-pager-summary {
+    font-size: 0.82rem;
+    color: var(--ffg-muted);
+}
+
+.admin-pager-summary strong {
+    color: var(--ffg-ink);
+}
+
+/* The pager reuses .ffg-pagination (defined in menu.css) for the pill links,
+   so only spacing and wrapping need adjusting here. */
+.admin-pager .ffg-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    margin: 0;
+}
+
+.admin-pager .ffg-pagination .page-link {
+    padding: 0.38rem 0.72rem;
+    font-size: 0.8rem;
+    min-width: 2.1rem;
+    text-align: center;
+}
+
+/* Keep the arrow icons vertically centred */
+.admin-pager .ffg-pagination .page-link i {
+    font-size: 0.7rem;
+}
+
+@media (max-width: 575.98px) {
+    .admin-pager {
+        justify-content: center;
+    }
+
+    .admin-pager-summary {
+        width: 100%;
+        text-align: center;
+    }
+
+    .admin-pager .ffg-pagination .page-link {
+        padding: 0.32rem 0.55rem;
+        font-size: 0.75rem;
+    }
 }

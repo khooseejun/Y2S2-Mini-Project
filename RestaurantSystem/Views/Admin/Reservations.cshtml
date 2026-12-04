@@ -116,3 +116,13 @@
         </tbody>
     </table>
 </div>
+
+@{
+    // Filters travel into the pager links so paging keeps the current status/date.
+    ViewData["PagerRouteValues"] = new Dictionary<string, string?>
+    {
+        ["status"] = selectedStatus == "ALL" ? null : selectedStatus,
+        ["date"] = string.IsNullOrWhiteSpace(selectedDate) ? null : selectedDate
+    };
+}
+<partial name="_Pager" />

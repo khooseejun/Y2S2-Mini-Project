@@ -17,18 +17,32 @@
 
     <div class="row">
         <div class="col-lg-3 mb-4">
-            @* Below lg the filter panel is hidden behind this toggle so it does not push the
-               product grid down the page. At lg+ the button is hidden and the panel is always
-               shown (d-lg-block), so desktop behaviour is unchanged. *@
+            @* Below lg the filters live in an off-canvas drawer that slides in over the page.
+               `offcanvas-lg` makes it behave as a plain block again at lg+, so the desktop
+               column layout is unchanged. *@
             <button class="ffg-filter-toggle d-lg-none" type="button"
-                    data-bs-toggle="collapse" data-bs-target="#menuFilters"
-                    aria-expanded="false" aria-controls="menuFilters">
+                    data-bs-toggle="offcanvas" data-bs-target="#menuFilters"
+                    aria-controls="menuFilters" aria-label="Open filters">
                 <span><i class="fa-solid fa-sliders me-2"></i>Filters &amp; Categories</span>
-                <i class="fa-solid fa-chevron-down ffg-toggle-chev"></i>
+                <i class="fa-solid fa-chevron-right ffg-toggle-chev"></i>
             </button>
 
-            <div class="collapse d-lg-block" id="menuFilters">
-            <aside class="ffg-filter-panel">
+            <div class="offcanvas-lg offcanvas-start ffg-drawer" id="menuFilters"
+                 tabindex="-1" aria-labelledby="menuFiltersLabel">
+                <div class="offcanvas-header">
+                    <h5 class="offcanvas-title" id="menuFiltersLabel">
+                        <i class="fa-solid fa-sliders me-2"></i>Filters &amp; Categories
+                    </h5>
+                    @* data-bs-target is required: Bootstrap's dismiss handler resolves the
+                       drawer via getElementFromSelector(button) || button.closest('.offcanvas').
+                       This element is .offcanvas-LG, which does NOT match '.offcanvas', so
+                       without an explicit target the close button silently does nothing. *@
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="offcanvas" data-bs-target="#menuFilters"
+                            aria-label="Close filters"></button>
+                </div>
+                <div class="offcanvas-body">
+                <aside class="ffg-filter-panel">
                 <div class="ffg-filter-title">Menu Collections</div>
                 <div id="category-filter">
                     <button type="button" class="ffg-category-pill category-pill active" data-category="0">
@@ -56,6 +70,7 @@
                     Reset All Filters
                 </button>
             </aside>
+                </div>@* /offcanvas-body *@
             </div>
         </div>
 
