@@ -1,47 +1,60 @@
 @model List<Category>
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = "Category Management";
+    ViewData["Title"] = "Categories";
     ViewBag.ActiveMenu = "Categories";
 }
 
 <div class="admin-page-header">
     <div>
-        <h2>Category Management</h2>
-        <span class="text-muted small">Organize menu items into categories</span>
+        <h2>Categories</h2>
+        <span class="admin-page-sub">The collections every dish on the menu is filed under</span>
     </div>
-    <a asp-action="CreateCategory" class="btn btn-orange rounded-pill px-4 fw-bold">
-        <i class="fa-solid fa-plus me-1"></i> Add Category
-    </a>
+    <div class="admin-page-actions">
+        <a asp-action="CreateCategory" class="btn btn-admin">
+            <i class="fa-solid fa-plus me-2" aria-hidden="true"></i>Add category
+        </a>
+    </div>
 </div>
 
-<div class="card border-0 shadow-sm rounded-4 overflow-hidden admin-table-card">
+<div class="admin-table-card">
     <table class="table table-hover align-middle mb-0">
         <thead>
             <tr>
-                <th>ID</th>
-                <th>Category Name</th>
+                <th class="admin-id">ID</th>
+                <th>Name</th>
                 <th class="text-end">Actions</th>
             </tr>
         </thead>
         <tbody>
-            @foreach (var item in Model)
+            @if (Model.Any())
+            {
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="admin-id">@item.CategoryId</td>
+                        <td>@item.CategoryName</td>
+                        <td class="text-end">
+                            <div class="table-actions">
+                                <a asp-action="EditCategory" asp-route-id="@item.CategoryId" class="btn btn-sm btn-outline-admin">Edit</a>
+                                <a asp-action="DeleteCategory" asp-route-id="@item.CategoryId" class="btn btn-sm btn-danger-soft">Delete</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+            else
             {
                 <tr>
-                    <td class="fw-bold">@item.CategoryId</td>
-                    <td class="fw-semibold">@item.CategoryName</td>
-                    <td class="text-end">
-                        <div class="table-actions">
-                            <a asp-action="EditCategory" asp-route-id="@item.CategoryId" class="btn btn-sm btn-secondary rounded-pill px-2 py-1 fw-bold">Edit</a>
-                            <a asp-action="DeleteCategory" asp-route-id="@item.CategoryId" class="btn btn-sm btn-danger rounded-pill px-2 py-1 fw-bold">Delete</a>
+                    <td colspan="3">
+                        <div class="admin-empty">
+                            <i class="fa-solid fa-tags" aria-hidden="true"></i>
+                            No categories yet
                         </div>
                     </td>
                 </tr>
             }
         </tbody>
     </table>
+    <partial name="_Pager" />
 </div>
-
-<partial name="_Pager" />
-
-<a asp-action="Dashboard" class="btn btn-outline-admin rounded-pill mt-3">Back to Dashboard</a>

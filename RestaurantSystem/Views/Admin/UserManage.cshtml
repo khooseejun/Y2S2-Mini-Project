@@ -1,57 +1,57 @@
 @model List<RestaurantSystem.Models.User>
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = "User Management";
+    ViewData["Title"] = "Users";
     ViewBag.ActiveMenu = "UserManage";
 
     string selectedRole = ViewBag.SelectedRole as string ?? "ALL";
     string search = ViewBag.Search as string ?? "";
+
+    var filters = new[] { ("ALL", "All"), ("MEMBER", "Members"), ("ADMIN", "Admins") };
 }
 
 <div class="admin-page-header">
     <div>
-        <h2>User Management</h2>
-        <span class="text-muted small">Manage members and admin accounts</span>
+        <h2>Users</h2>
+        <span class="admin-page-sub">Member and admin accounts</span>
     </div>
-    <a asp-action="UserCreate" class="btn btn-orange rounded-pill px-4 fw-bold">
-        <i class="fa-solid fa-user-plus me-1"></i> Create New User
-    </a>
+    <div class="admin-page-actions">
+        <a asp-action="UserCreate" class="btn btn-admin">
+            <i class="fa-solid fa-user-plus me-2" aria-hidden="true"></i>Create user
+        </a>
+    </div>
 </div>
 
-<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-    <div class="btn-group shadow-sm" role="group">
-        <a asp-action="UserManage" asp-route-role="ALL" asp-route-search="@search"
-           class="btn @(selectedRole == "ALL" ? "btn-admin text-white" : "btn-outline-admin") rounded-pill px-3">
-            All
-        </a>
-        <a asp-action="UserManage" asp-route-role="MEMBER" asp-route-search="@search"
-           class="btn @(selectedRole == "MEMBER" ? "btn-admin text-white" : "btn-outline-admin") rounded-pill px-3">
-            Member
-        </a>
-        <a asp-action="UserManage" asp-route-role="ADMIN" asp-route-search="@search"
-           class="btn @(selectedRole == "ADMIN" ? "btn-admin text-white" : "btn-outline-admin") rounded-pill px-3">
-            Admin
-        </a>
+<div class="admin-filterbar">
+    <div class="admin-segmented" role="group" aria-label="Filter by role">
+        @foreach (var f in filters)
+        {
+            <a asp-action="UserManage" asp-route-role="@f.Item1" asp-route-search="@search"
+               class="btn @(selectedRole == f.Item1 ? "active" : "")">@f.Item2</a>
+        }
     </div>
 
-    <form asp-action="UserManage" method="get" class="d-flex align-items-center gap-2 ms-auto">
+    <span class="admin-filter-spacer"></span>
+
+    <form asp-action="UserManage" method="get">
         <input type="hidden" name="role" value="@selectedRole" />
-        <input type="text" name="search" value="@search" class="form-control admin-search" placeholder="Search by username, name, email, phone..." />
-        <button type="submit" class="btn btn-admin rounded-pill px-3 fw-bold" title="Search">Search</button>
+        <input type="text" name="search" value="@search" class="form-control admin-search"
+               placeholder="Username, name, email or phone" aria-label="Search users" />
+        <button type="submit" class="btn btn-outline-admin">Search</button>
         <a asp-action="ExportUsersPdf" asp-route-role="@selectedRole" asp-route-search="@search"
-           class="btn btn-danger rounded-pill px-4 py-1 fw-bold text-white text-nowrap" title="Export PDF">
-            <i class="fa-solid fa-file-pdf me-1"></i>Export PDF
+           class="btn btn-outline-admin text-nowrap" title="Export these users as a PDF">
+            <i class="fa-solid fa-file-pdf me-2" aria-hidden="true"></i>Export
         </a>
     </form>
 </div>
 
-<div class="card border-0 shadow-sm rounded-4 overflow-hidden admin-table-card">
+<div class="admin-table-card">
     <table class="table table-hover align-middle mb-0">
         <thead>
             <tr>
-                <th>#</th>
+                <th class="admin-id">#</th>
                 <th>Username</th>
-                <th>Full Name</th>
+                <th>Full name</th>
                 <th>Email</th>
                 <th>Phone</th>
                 <th>Role</th>
@@ -66,48 +66,44 @@
                 foreach (var user in Model)
                 {
                     <tr>
-                        <td class="text-muted">@index</td>
-                        <td class="fw-semibold">
+                        <td class="admin-id">@index</td>
+                        <td>
                             @user.Username
                             @if (user.Username == User.Identity?.Name)
                             {
-                                <span class="badge bg-orange text-white ms-1">You</span>
+                                <span class="admin-muted" style="font-size: 12px;">(you)</span>
                             }
                         </td>
                         <td>@user.FullName</td>
-                        <td>@user.Email</td>
-                        <td>@(string.IsNullOrEmpty(user.PhoneNumber) ? "-" : user.PhoneNumber)</td>
-                        <td>
-                            <span class="badge bg-dark text-white rounded-pill">
-                                @(user.Role == "ADMIN" ? "Admin" : "Member")
-                            </span>
-                        </td>
+                        <td class="admin-secondary">@user.Email</td>
+                        <td class="admin-secondary">@(string.IsNullOrEmpty(user.PhoneNumber) ? "—" : user.PhoneNumber)</td>
+                        <td class="admin-secondary">@(user.Role == "ADMIN" ? "Admin" : "Member")</td>
                         <td>
                             @if (user.IsBlocked)
                             {
-                                <span class="badge bg-danger rounded-pill">Blocked</span>
+                                <span class="ffg-status ffg-status--bad">Blocked</span>
                             }
                             else
                             {
-                                <span class="badge bg-success rounded-pill">Active</span>
+                                <span class="ffg-status ffg-status--good">Active</span>
                             }
                         </td>
-                        <td>
+                        <td class="text-end">
                             <div class="table-actions">
-                                <a asp-action="UserEdit" asp-route-id="@user.UserId" class="btn btn-sm btn-secondary rounded-pill px-2 py-1 fw-bold" title="Edit">Edit</a>
+                                <a asp-action="UserEdit" asp-route-id="@user.UserId" class="btn btn-sm btn-outline-admin">Edit</a>
 
                                 @if (user.Role == "MEMBER")
                                 {
                                     @if (user.IsBlocked)
                                     {
                                         <form asp-action="ToggleBlock" asp-route-id="@user.UserId" method="post" class="d-inline" onsubmit="return confirm('Unblock this member?');">
-                                            <button type="submit" class="btn btn-sm btn-warning rounded-pill px-2 py-1 fw-bold" title="Unblock">Unblock</button>
+                                            <button type="submit" class="btn btn-sm btn-outline-admin">Unblock</button>
                                         </form>
                                     }
                                     else
                                     {
                                         <form asp-action="ToggleBlock" asp-route-id="@user.UserId" method="post" class="d-inline" onsubmit="return confirm('Block this member? They will be unable to log in.');">
-                                            <button type="submit" class="btn btn-sm btn-warning rounded-pill px-2 py-1 fw-bold" title="Block">Block</button>
+                                            <button type="submit" class="btn btn-sm btn-outline-admin">Block</button>
                                         </form>
                                     }
                                 }
@@ -115,7 +111,7 @@
                                 @if (user.Username != User.Identity?.Name)
                                 {
                                     <form asp-action="DeleteUser" asp-route-id="@user.UserId" method="post" class="d-inline" onsubmit="return confirm('Delete this user permanently? This action cannot be undone.');">
-                                        <button type="submit" class="btn btn-sm btn-danger rounded-pill px-2 py-1 fw-bold" title="Delete">Delete</button>
+                                        <button type="submit" class="btn btn-sm btn-danger-soft">Delete</button>
                                     </form>
                                 }
                             </div>
@@ -127,22 +123,24 @@
             else
             {
                 <tr>
-                    <td colspan="8" class="text-center text-muted py-5">
-                        <i class="fa-solid fa-user-slash fs-2 d-block mb-2"></i>
-                        No users found matching your criteria.
+                    <td colspan="8">
+                        <div class="admin-empty">
+                            <i class="fa-solid fa-user-slash" aria-hidden="true"></i>
+                            No users match this filter
+                        </div>
                     </td>
                 </tr>
             }
         </tbody>
     </table>
-</div>
 
-@{
-    // Filters travel into the pager links so paging keeps the current role/search.
-    ViewData["PagerRouteValues"] = new Dictionary<string, string?>
-    {
-        ["role"] = selectedRole == "ALL" ? null : selectedRole,
-        ["search"] = string.IsNullOrWhiteSpace(search) ? null : search
-    };
-}
-<partial name="_Pager" />
+    @{
+        // Filters travel into the pager links so paging keeps the current role/search.
+        ViewData["PagerRouteValues"] = new Dictionary<string, string?>
+        {
+            ["role"] = selectedRole == "ALL" ? null : selectedRole,
+            ["search"] = string.IsNullOrWhiteSpace(search) ? null : search
+        };
+    }
+    <partial name="_Pager" />
+</div>

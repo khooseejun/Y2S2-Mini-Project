@@ -1,4 +1,4 @@
-@model Category
+﻿@model Category
 @{
     Layout = "_AdminLayout";
     ViewData["Title"] = "Delete Category";
@@ -14,7 +14,7 @@
 
 <div class="card border-0 shadow-sm rounded-4 p-4">
     <div class="alert alert-danger rounded-4">
-        <h5 class="fw-bold"><i class="fa-solid fa-triangle-exclamation me-2"></i>Are you sure you want to delete this category?</h5>
+        <h5 class="admin-confirm-title"><i class="fa-solid fa-triangle-exclamation me-2"></i>Are you sure you want to delete this category?</h5>
         <p class="mb-0">This action cannot be undone.</p>
     </div>
 
@@ -36,10 +36,10 @@
     <form asp-action="DeleteCategory" asp-route-id="@Model.CategoryId" method="post">
         @if (!ViewBag.HasProducts)
         {
-            <button type="submit" class="btn btn-danger rounded-pill px-4 fw-bold">
+            <button type="submit" class="btn btn-admin">
                 <i class="fa-solid fa-trash me-1"></i> Delete
             </button>
         }
-        <a asp-action="Categories" class="btn btn-outline-admin rounded-pill px-4">Cancel</a>
+        <a asp-action="Categories" class="btn btn-outline-admin px-4">Cancel</a>
     </form>
 </div>

@@ -1,65 +1,63 @@
 @model List<RestaurantSystem.Models.ViewModels.OrderVM>
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = "Order Management";
+    ViewData["Title"] = "Orders";
     ViewBag.ActiveMenu = "Orders";
 
     string selectedStatus = ViewBag.SelectedStatus as string ?? "ALL";
     string search = ViewBag.Search as string ?? "";
+
+    var filters = new (string Value, string Label)[]
+    {
+        ("ALL", "All"),
+        ("PENDING", "Pending"),
+        ("COMPLETED", "Completed"),
+        ("CANCELLED", "Cancelled"),
+    };
 }
 
 <div class="admin-page-header">
     <div>
-        <h2>Order Management</h2>
-        <span class="text-muted small">View and manage all customer orders</span>
+        <h2>Orders</h2>
+        <span class="admin-page-sub">Every customer order, newest first</span>
     </div>
 </div>
 
-<!-- Status filter + search bar -->
-<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-    <div class="btn-group shadow-sm" role="group">
-        <a asp-action="Orders" asp-route-status="ALL" asp-route-search="@search"
-           class="btn @(selectedStatus == "ALL" ? "btn-admin text-white" : "btn-outline-admin") rounded-pill px-3">
-            All
-        </a>
-        <a asp-action="Orders" asp-route-status="PENDING" asp-route-search="@search"
-           class="btn @(selectedStatus == "PENDING" ? "btn-admin text-white" : "btn-outline-admin") rounded-pill px-3">
-            Pending
-        </a>
-        <a asp-action="Orders" asp-route-status="COMPLETED" asp-route-search="@search"
-           class="btn @(selectedStatus == "COMPLETED" ? "btn-admin text-white" : "btn-outline-admin") rounded-pill px-3">
-            Completed
-        </a>
-        <a asp-action="Orders" asp-route-status="CANCELLED" asp-route-search="@search"
-           class="btn @(selectedStatus == "CANCELLED" ? "btn-admin text-white" : "btn-outline-admin") rounded-pill px-3">
-            Cancelled
-        </a>
+<div class="admin-filterbar">
+    <div class="admin-segmented" role="group" aria-label="Filter by status">
+        @foreach (var f in filters)
+        {
+            <a asp-action="Orders" asp-route-status="@f.Value" asp-route-search="@search"
+               class="btn @(selectedStatus == f.Value ? "active" : "")">@f.Label</a>
+        }
     </div>
 
-    <form asp-action="Orders" method="get" class="d-flex align-items-center gap-2 ms-auto">
+    <span class="admin-filter-spacer"></span>
+
+    <form asp-action="Orders" method="get">
         <input type="hidden" name="status" value="@selectedStatus" />
-        <input type="text" name="search" value="@search" class="form-control admin-search" placeholder="Search by order ID, customer, table..." />
-        <button type="submit" class="btn btn-admin rounded-pill px-2 py-1 fw-bold" title="Search">Search</button>
+        <input type="text" name="search" value="@search" class="form-control admin-search"
+               placeholder="Order, customer or table" aria-label="Search orders" />
+        <button type="submit" class="btn btn-outline-admin">Search</button>
         <a asp-action="ExportOrdersPdf" asp-route-status="@selectedStatus" asp-route-search="@search"
-           class="btn btn-danger rounded-pill px-4 py-1 fw-bold text-white text-nowrap" title="Export PDF">
-            <i class="fa-solid fa-file-pdf me-1"></i>Export PDF
+           class="btn btn-outline-admin text-nowrap" title="Export these orders as a PDF">
+            <i class="fa-solid fa-file-pdf me-2" aria-hidden="true"></i>Export
         </a>
     </form>
 </div>
 
-<!-- Order list -->
-<div class="card border-0 shadow-sm rounded-4 overflow-hidden admin-table-card">
+<div class="admin-table-card">
     <table class="table table-hover align-middle mb-0">
         <thead>
-                <tr>
-                    <th>#</th>
-                <th>Order ID</th>
+            <tr>
+                <th class="admin-id">#</th>
+                <th>Order</th>
                 <th>Customer</th>
-                <th>Table</th>
-                <th>Date</th>
-                <th>Total</th>
+                <th>Placed</th>
+                <th>How</th>
+                <th class="admin-num">Total</th>
                 <th>Status</th>
-                    <th class="text-end">Actions</th>
+                <th class="text-end">Actions</th>
             </tr>
         </thead>
         <tbody>
@@ -68,34 +66,26 @@
                 int index = 1;
                 foreach (var order in Model)
                 {
-                    <tr class="order-row" data-toggle="details-@order.OrderId" style="cursor:pointer;">
-                        <td class="text-muted">@index</td>
-                        <td class="fw-semibold">#@order.OrderId</td>
+                    <tr class="order-row" data-toggle="details-@order.OrderId" style="cursor:pointer;"
+                        title="Show order details">
+                        <td class="admin-id">@index</td>
+                        <td class="admin-id">#@order.OrderId</td>
                         <td>@order.CustomerName</td>
-                        <td>
-                            @(order.OrderTypeLabel)
-                            @if (order.TableName != null)
-                            {
-                                <span class="text-muted small">· @order.TableName</span>
-                            }
+                        <td class="admin-secondary">@order.OrderDate.ToString("dd MMM yyyy") · @order.OrderDate.ToString("HH:mm")</td>
+                        <td class="admin-secondary">
+                            @order.OrderTypeLabel@(order.TableName != null ? $" · {order.TableName}" : "")
                         </td>
-                        <td>@order.OrderDate.ToString("dd MMM yyyy, hh:mm tt")</td>
-                        <td class="fw-bold">RM @order.TotalAmount.ToString("F2")</td>
-                        <td><span class="badge @order.StatusBadgeClass rounded-pill">@order.StatusLabel</span></td>
+                        <td class="admin-num">RM @order.TotalAmount.ToString("N2")</td>
+                        <td>
+                            <span class="ffg-status @order.StatusTone">@order.StatusLabel</span>
+                        </td>
                         <td class="text-end">
                             <div class="table-actions" onclick="event.stopPropagation();">
                                 @* Only legal transitions are offered (Workflow.md §3.3) *@
                                 @foreach (var next in order.AllowedNextStatuses)
                                 {
-                                    string btnClass = next switch
-                                    {
-                                        RestaurantSystem.Models.OrderStatus.Confirmed => "btn-info text-dark",
-                                        RestaurantSystem.Models.OrderStatus.Preparing => "btn-primary",
-                                        RestaurantSystem.Models.OrderStatus.Ready => "btn-success",
-                                        RestaurantSystem.Models.OrderStatus.Completed => "btn-secondary",
-                                        RestaurantSystem.Models.OrderStatus.Cancelled => "btn-danger",
-                                        _ => "btn-outline-secondary"
-                                    };
+                                    bool isCancel = next == RestaurantSystem.Models.OrderStatus.Cancelled;
+                                    string btnClass = isCancel ? "btn-danger-soft" : "btn-outline-admin";
                                     string label = next switch
                                     {
                                         RestaurantSystem.Models.OrderStatus.Confirmed => "Accept",
@@ -106,92 +96,75 @@
                                         _ => next
                                     };
 
-                                    if (next == RestaurantSystem.Models.OrderStatus.Cancelled)
-                                    {
-                                        <form asp-action="UpdateOrderStatus" method="post" class="d-inline">
-                                            <input type="hidden" name="id" value="@order.OrderId" />
-                                            <input type="hidden" name="status" value="@next" />
+                                    <form asp-action="UpdateOrderStatus" method="post" class="d-inline">
+                                        <input type="hidden" name="id" value="@order.OrderId" />
+                                        <input type="hidden" name="status" value="@next" />
+                                        @if (isCancel)
+                                        {
                                             <input type="hidden" name="reason" value="Rejected by staff" />
-                                            <button type="submit" class="btn btn-sm @btnClass rounded-pill px-2 py-1 fw-bold"
+                                            <button type="submit" class="btn btn-sm @btnClass"
                                                     onclick="return confirm('Cancel order #@order.OrderId?');">@label</button>
-                                        </form>
-                                    }
-                                    else
-                                    {
-                                        <form asp-action="UpdateOrderStatus" method="post" class="d-inline">
-                                            <input type="hidden" name="id" value="@order.OrderId" />
-                                            <input type="hidden" name="status" value="@next" />
-                                            <button type="submit" class="btn btn-sm @btnClass rounded-pill px-2 py-1 fw-bold">@label</button>
-                                        </form>
-                                    }
+                                        }
+                                        else
+                                        {
+                                            <button type="submit" class="btn btn-sm @btnClass">@label</button>
+                                        }
+                                    </form>
                                 }
                                 @if (!order.AllowedNextStatuses.Any())
                                 {
-                                    <span class="text-muted small">—</span>
+                                    <span class="admin-muted">—</span>
                                 }
                             </div>
                         </td>
                     </tr>
 
                     <!-- Order detail row -->
-                    <tr class="details-row" id="details-@order.OrderId" style="display:none;">
+                    <tr class="details-row admin-detail-row" id="details-@order.OrderId" style="display:none;">
                         <td colspan="8" class="p-0">
-                            <div class="bg-light p-3">
-                                <div class="row g-3 mb-2">
-                                    <div class="col-md-4">
-                                        <div class="small text-muted">Order Type</div>
-                                        <div class="fw-semibold">@order.OrderTypeLabel</div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="small text-muted">Payment</div>
-                                        <div class="fw-semibold">@(order.PaymentMethod ?? "—")</div>
-                                    </div>
-                                    @if (!string.IsNullOrEmpty(order.DeliveryAddress))
-                                    {
-                                        <div class="col-md-4">
-                                            <div class="small text-muted">Deliver To</div>
-                                            <div class="fw-semibold">@order.DeliveryAddress</div>
-                                        </div>
-                                    }
-                                    @if (!string.IsNullOrEmpty(order.CancellationReason))
-                                    {
-                                        <div class="col-md-12">
-                                            <div class="small text-muted">Cancellation Reason</div>
-                                            <div class="fw-semibold text-danger">@order.CancellationReason</div>
-                                        </div>
-                                    }
+                            <div class="admin-detail-panel">
+                                <div>
+                                    <div class="k">Payment</div>
+                                    <div class="v">@(order.PaymentMethod ?? "—")</div>
                                 </div>
-                                <table class="table table-sm mb-0">
-                                    <thead>
-                                        <tr>
-                                            <th>Product</th>
-                                            <th>Qty</th>
-                                            <th>Price</th>
-                                            <th>Subtotal</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach (var item in order.Details)
-                                        {
-                                            <tr>
-                                                <td>
-                                                    @item.ProductName
-                                                    @if (item.Addons.Any())
-                                                    {
-                                                        <div class="small text-muted">+ @string.Join(", ", item.Addons)</div>
-                                                    }
-                                                    @if (!string.IsNullOrWhiteSpace(item.SpecialInstructions))
-                                                    {
-                                                        <div class="small fst-italic text-danger">Note: @item.SpecialInstructions</div>
-                                                    }
-                                                </td>
-                                                <td>@item.Quantity</td>
-                                                <td>RM @item.PriceAtOrder.ToString("F2")</td>
-                                                <td class="fw-bold">RM @item.Subtotal.ToString("F2")</td>
-                                            </tr>
-                                        }
-                                    </tbody>
-                                </table>
+                                <div>
+                                    <div class="k">How</div>
+                                    <div class="v">@order.OrderTypeLabel@(order.TableName != null ? $" · {order.TableName}" : "")</div>
+                                </div>
+                                @if (!string.IsNullOrEmpty(order.DeliveryAddress))
+                                {
+                                    <div>
+                                        <div class="k">Deliver to</div>
+                                        <div class="v">@order.DeliveryAddress</div>
+                                    </div>
+                                }
+                                @if (!string.IsNullOrEmpty(order.CancellationReason))
+                                {
+                                    <div>
+                                        <div class="k">Cancellation reason</div>
+                                        <div class="v">@order.CancellationReason</div>
+                                    </div>
+                                }
+
+                                <ul class="admin-detail-lines">
+                                    @foreach (var item in order.Details)
+                                    {
+                                        <li>
+                                            <span>
+                                                <span class="admin-id">@item.Quantity ×</span> @item.ProductName
+                                                @if (item.Addons.Any())
+                                                {
+                                                    <div class="admin-muted" style="font-size: 12px;">+ @string.Join(", ", item.Addons)</div>
+                                                }
+                                                @if (!string.IsNullOrWhiteSpace(item.SpecialInstructions))
+                                                {
+                                                    <div class="admin-note" style="font-size: 12px;">Note: @item.SpecialInstructions</div>
+                                                }
+                                            </span>
+                                            <span class="admin-num" style="min-width: 88px;">RM @item.Subtotal.ToString("N2")</span>
+                                        </li>
+                                    }
+                                </ul>
                             </div>
                         </td>
                     </tr>
@@ -202,25 +175,27 @@
             else
             {
                 <tr>
-                    <td colspan="8" class="text-center text-muted py-5">
-                        <i class="fa-solid fa-receipt fs-2 d-block mb-2"></i>
-                        No orders found matching your criteria.
+                    <td colspan="8">
+                        <div class="admin-empty">
+                            <i class="fa-solid fa-receipt" aria-hidden="true"></i>
+                            No orders match this filter
+                        </div>
                     </td>
                 </tr>
             }
         </tbody>
     </table>
-</div>
 
-@{
-    // Filters travel into the pager links so paging keeps the current search/status.
-    ViewData["PagerRouteValues"] = new Dictionary<string, string?>
-    {
-        ["status"] = selectedStatus == "ALL" ? null : selectedStatus,
-        ["search"] = string.IsNullOrWhiteSpace(search) ? null : search
-    };
-}
-<partial name="_Pager" />
+    @{
+        // Filters travel into the pager links so paging keeps the current search/status.
+        ViewData["PagerRouteValues"] = new Dictionary<string, string?>
+        {
+            ["status"] = selectedStatus == "ALL" ? null : selectedStatus,
+            ["search"] = string.IsNullOrWhiteSpace(search) ? null : search
+        };
+    }
+    <partial name="_Pager" />
+</div>
 
 @section Scripts {
     <script>

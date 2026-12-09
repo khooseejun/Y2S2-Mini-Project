@@ -33,7 +33,7 @@
         <div class="row g-3">
             @foreach (var r in Model)
             {
-                var badge = RestaurantSystem.Models.ReservationStatus.BadgeClass(r.Status);
+                var tone = RestaurantSystem.Models.ReservationStatus.Tone(r.Status);
                 var label = RestaurantSystem.Models.ReservationStatus.Label(r.Status);
                 <div class="col-md-6">
                     <div class="card border-0 shadow-sm rounded-4 h-100">
@@ -43,7 +43,7 @@
                                     <div class="fw-bold fs-5">@r.ReservationDate.ToString("dddd, dd MMM yyyy")</div>
                                     <div class="text-muted">@r.ReservationTime.ToString(@"hh\:mm") · @r.Guests guest(s)</div>
                                 </div>
-                                <span class="badge @badge rounded-pill">@label</span>
+                                <span class="ffg-status @tone">@label</span>
                             </div>
 
                             @if (!string.IsNullOrWhiteSpace(r.SpecialRequests))

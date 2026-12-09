@@ -1,7 +1,7 @@
 @model MonthlyReportVM
 @{
     Layout = "~/Views/Admin/_AdminLayout.cshtml";
-    ViewData["Title"] = "Monthly Sales Report";
+    ViewData["Title"] = "Monthly report";
     ViewBag.ActiveMenu = "ReportMonthly";
     DateTime prev = (DateTime)ViewBag.PrevMonth;
     DateTime next = (DateTime)ViewBag.NextMonth;
@@ -10,137 +10,122 @@
 
 <div class="admin-page-header">
     <div>
-        <h2>Monthly Sales Report</h2>
-        <span class="text-muted small">@Model.MonthName</span>
+        <h2>Monthly report</h2>
+        <span class="admin-page-sub">@Model.MonthName</span>
     </div>
-    <div class="d-flex flex-wrap align-items-center gap-2">
-        <a asp-action="Monthly" asp-route-year="@prev.Year" asp-route-month="@prev.Month" class="btn btn-outline-admin rounded-pill">&larr; Prev</a>
-        <form method="get" asp-action="Monthly" class="d-flex flex-wrap align-items-center gap-2">
-            <input type="number" name="year" value="@Model.Year" min="2000" max="2100" class="form-control rounded-pill" style="width:110px;" />
-            <select name="month" class="form-select rounded-pill" style="width:160px;">
+    <div class="admin-page-actions">
+        <a asp-action="Monthly" asp-route-year="@prev.Year" asp-route-month="@prev.Month" class="btn btn-outline-admin">
+            <i class="fa-solid fa-chevron-left me-2" aria-hidden="true"></i>Previous
+        </a>
+        <form method="get" asp-action="Monthly" class="d-flex align-items-center gap-2">
+            <select name="month" class="form-select admin-search" style="max-width: 160px; padding-right: 32px;" aria-label="Month">
                 @for (int i = 1; i <= 12; i++)
                 {
                     <option value="@i" selected="@(i == Model.Month)">@(new DateTime(2000, i, 1).ToString("MMMM"))</option>
                 }
             </select>
-            <button type="submit" class="btn btn-admin rounded-pill px-3 fw-bold">View</button>
+            <input type="number" name="year" value="@Model.Year" min="2000" max="2100" class="form-control admin-search"
+                   style="max-width: 96px;" aria-label="Year" />
+            <button type="submit" class="btn btn-outline-admin">View</button>
         </form>
-        <a asp-action="Monthly" asp-route-year="@today.Year" asp-route-month="@today.Month" class="btn btn-outline-secondary rounded-pill">This Month</a>
-        <a asp-action="Monthly" asp-route-year="@next.Year" asp-route-month="@next.Month" class="btn btn-outline-admin rounded-pill">Next &rarr;</a>
-        <a asp-action="ExportMonthlyPdf" asp-route-year="@Model.Year" asp-route-month="@Model.Month" class="btn btn-danger rounded-pill px-4 fw-bold">
-            <i class="fa-solid fa-file-pdf me-1"></i> Export PDF
+        <a asp-action="Monthly" asp-route-year="@next.Year" asp-route-month="@next.Month" class="btn btn-outline-admin">
+            Next<i class="fa-solid fa-chevron-right ms-2" aria-hidden="true"></i>
+        </a>
+        @if (Model.Year != today.Year || Model.Month != today.Month)
+        {
+            <a asp-action="Monthly" asp-route-year="@today.Year" asp-route-month="@today.Month" class="btn btn-outline-admin">This month</a>
+        }
+        <a asp-action="ExportMonthlyPdf" asp-route-year="@Model.Year" asp-route-month="@Model.Month" class="btn btn-admin text-nowrap">
+            <i class="fa-solid fa-file-pdf me-2" aria-hidden="true"></i>Export
         </a>
     </div>
 </div>
 
-<div class="row mb-4">
-    <div class="col-md-6 mb-3">
-        <div class="card border-0 shadow-sm rounded-4 p-4 text-white bg-dark">
-            <h6 class="text-uppercase opacity-75">Total Revenue</h6>
-            <h2 class="display-6 fw-bold">RM @Model.TotalRevenue.ToString("N2")</h2>
-            <small class="opacity-75">@Model.MonthName</small>
-        </div>
+<div class="admin-report-figures">
+    <div class="fig">
+        <p class="k">Revenue</p>
+        <p class="v"><span class="cur">RM</span>@Model.TotalRevenue.ToString("N2")</p>
+        <p class="note">@Model.MonthName</p>
     </div>
-    <div class="col-md-6 mb-3">
-        <div class="card border-0 shadow-sm rounded-4 p-4 bg-light text-dark">
-            <h6 class="text-uppercase text-muted">Total Orders</h6>
-            <h2 class="display-6 fw-bold text-orange">@Model.TotalOrders</h2>
-            <small class="text-muted">Across @Model.DailySummaries.Count active days</small>
-        </div>
+    <div class="fig">
+        <p class="k">Orders</p>
+        <p class="v">@Model.TotalOrders</p>
+        <p class="note">
+            @Model.DailySummaries.Count @(Model.DailySummaries.Count == 1 ? "day" : "days") with sales
+        </p>
     </div>
 </div>
 
-<div class="card border-0 shadow-sm rounded-4 overflow-hidden admin-table-card mb-4">
-    <div class="p-4 pb-0">
-        <h4 class="fw-bold">Daily Breakdown</h4>
-    </div>
+<div class="admin-panel mb-4">
+    <h3>Daily breakdown</h3>
+
     @if (Model.DailySummaries.Count == 0)
     {
-        <div class="p-4">
-            <div class="alert alert-info rounded-4">
-                <i class="fa-solid fa-circle-info me-2"></i>
-                @(Model.EmptyHint ?? "No sales recorded for this month.")
-                @if (Model.NearestMonthWithData.HasValue)
-                {
+        <div class="admin-empty">
+            <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+            @(Model.EmptyHint ?? "No sales recorded for this month")
+            @if (Model.NearestMonthWithData.HasValue)
+            {
+                <div class="mt-2">
                     <a asp-action="Monthly"
                        asp-route-year="@Model.NearestMonthWithData.Value.Year"
                        asp-route-month="@Model.NearestMonthWithData.Value.Month"
-                       class="btn btn-sm btn-admin rounded-pill ms-2">
-                        View @Model.NearestMonthWithData.Value.ToString("MMMM yyyy")
-                    </a>
-                }
-            </div>
+                       class="btn btn-outline-admin">View @Model.NearestMonthWithData.Value.ToString("MMMM yyyy")</a>
+                </div>
+            }
         </div>
     }
     else
     {
         decimal maxRev = Model.DailySummaries.Max(x => x.Revenue);
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th>Day</th>
-                        <th class="text-center">Orders</th>
-                        <th>Revenue</th>
-                        <th style="width:30%;">Trend</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var d in Model.DailySummaries)
-                    {
-                        decimal pct = maxRev > 0 ? d.Revenue / maxRev * 100 : 0;
-                        <tr>
-                            <td class="fw-semibold">@d.Day.ToString("dddd, MMM dd")</td>
-                            <td class="text-center">@d.Orders</td>
-                            <td class="fw-semibold">RM @d.Revenue.ToString("N2")</td>
-                            <td>
-                                <div class="progress rounded-pill" style="height:10px;">
-                                    <div class="progress-bar bg-success" style="width:@pct.ToString("0")%"></div>
-                                </div>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+        <ul class="admin-bar-list">
+            @foreach (var d in Model.DailySummaries)
+            {
+                int pct = maxRev > 0 ? (int)Math.Round(d.Revenue / maxRev * 100) : 0;
+                <li>
+                    <span class="rank">@d.Day.ToString("dd")</span>
+                    <span class="d-flex flex-column gap-1">
+                        <span>@d.Day.ToString("dddd d MMM") @(d.Orders == 1 ? "· 1 order" : $"· {d.Orders} orders")</span>
+                        <span class="track"><span class="fill" style="width:@pct%"></span></span>
+                    </span>
+                    <span class="qty">@d.Orders</span>
+                    <span class="rev">RM @d.Revenue.ToString("N2")</span>
+                </li>
+            }
+        </ul>
     }
 </div>
 
-<div class="card border-0 shadow-sm rounded-4 overflow-hidden admin-table-card">
-    <div class="p-4 pb-0">
-        <h4 class="fw-bold">Top 10 Items</h4>
-    </div>
+<div class="admin-panel">
+    <h3>Top items this month</h3>
+
     @if (Model.TopItems.Count == 0)
     {
-        <div class="p-4">
-            <div class="alert alert-info rounded-4">No items sold this month.</div>
-        </div>
+        <p class="admin-empty mb-0">No items sold this month</p>
     }
     else
     {
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead>
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="admin-id">#</th>
+                    <th>Product</th>
+                    <th class="admin-num">Quantity</th>
+                    <th class="admin-num">Revenue</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (int i = 0; i < Model.TopItems.Count; i++)
+                {
+                    var item = Model.TopItems[i];
                     <tr>
-                        <th>#</th>
-                        <th>Product</th>
-                        <th class="text-center">Quantity</th>
-                        <th class="text-end">Revenue</th>
+                        <td class="admin-id">@(i + 1)</td>
+                        <td>@item.ProductName</td>
+                        <td class="admin-num">@item.Quantity</td>
+                        <td class="admin-num">RM @item.Revenue.ToString("N2")</td>
                     </tr>
-                </thead>
-                <tbody>
-                    @for (int i = 0; i < Model.TopItems.Count; i++)
-                    {
-                        var item = Model.TopItems[i];
-                        <tr>
-                            <td class="text-muted">@(i + 1)</td>
-                            <td class="fw-semibold">@item.ProductName</td>
-                            <td class="text-center fw-bold">@item.Quantity</td>
-                            <td class="text-end">RM @item.Revenue.ToString("N2")</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+                }
+            </tbody>
+        </table>
     }
 </div>

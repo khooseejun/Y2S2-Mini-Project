@@ -86,8 +86,9 @@ Roles remain `ADMIN` / `MEMBER`; the richer staff roles (Manager, Cashier, Kitch
 | JS | jQuery + Bootstrap bundle (local); all page JS is **inline in `.cshtml`** |
 
 Notable absences — do not assume they exist: no `Areas/`, no Web API controllers, no `Services/` folder,
-no `Repositories/`, no unit-test project, no `package.json`/npm, no bundler, no `wwwroot/js/site.js`
-content (it is an empty scaffold stub; all JavaScript lives inline in views).
+no `Repositories/`, no unit-test project, no `package.json`/npm, no bundler. `wwwroot/js/site.js` is the
+**only** shared script (header menu behaviour, loaded `defer` from `_Layout.cshtml`); all page JavaScript
+still lives inline in its view.
 
 ---
 
@@ -118,6 +119,7 @@ RestaurantSystem-Final/
     ├── Models/
     │   ├── DB.cs                      # DbContext + entities
     │   ├── Statuses.cs                # OrderStatus / OrderType / TableState / ReservationStatus constants
+    │   ├── PaymentStatusView.cs       # display Label/Tone for payment states
     │   ├── Pricing.cs                 # PricingSettings + Pricing.Calculate (single source of totals)
     │   ├── ViewModels.cs              # All view models (nested in `ViewModels` class)
     │   └── ErrorViewModel.cs
@@ -138,9 +140,9 @@ RestaurantSystem-Final/
     │                 + Create/Edit/Delete variants, UserCreate, UserEdit,
     │                 + _AdminLayout.cshtml, _Sidebar.cshtml
     └── wwwroot/
-        ├── css/  site.css (1169), dark-mode.css (378), index.css, menu.css,
-        │         admin.css, tables.css
-        ├── js/   site.js (empty stub)
+        ├── css/  site.css (design tokens + shell), dark-mode.css, index.css (home),
+        │         menu.css, admin.css, tables.css
+        ├── js/   site.js (header menu behaviour; loaded `defer`)
         ├── images/  ~16 dish photos + avatars/
         └── lib/  bootstrap, jquery (vendored — do not edit)
 ```
@@ -246,6 +248,14 @@ All status strings live in one file. **Do not write status literals in controlle
   `NextStatuses(from)` drives which buttons a page renders.
 - **Table states** — `Available`, `Reserved`, `Occupied`, `Cleaning`, `Unavailable`.
 - **Reservation states** — `PENDING`, `CONFIRMED`, `CANCELLED`, `REJECTED`, `COMPLETED`.
+- **Display** — each status class has `Label(...)` (one set of words shared by admin and customer
+  screens) and `Tone(...)`, which returns one of four `.ffg-status` modifier classes defined in
+  `site.css`: `--act` (brass, needs an action), `--good` (emerald, went well), `--bad` (red, went
+  wrong) and `--idle` (neutral, waiting/filed). Views render
+  `<span class="ffg-status @x.StatusTone">@x.StatusLabel</span>`; the word always prints next to the
+  dot, so colour never carries the meaning alone. There is no pill badge for status any more.
+  `PaymentStatus`'s display helpers live separately in `Models/PaymentStatusView.cs`, because the
+  admin Payments view compares against the plain `"PAID"` literals.
 
 ### Pricing (`Models/Pricing.cs`)
 
@@ -347,8 +357,19 @@ Observed consistently across the codebase — follow them so new code looks nati
     `prefers-color-scheme` is deliberately *not* used, so a fresh visitor always gets light mode.
   - Utility class prefixes: `ffg-*` (site-wide), `admin-*` (admin panel), `btn-ffg`, `btn-outline-ffg`,
     `btn-admin`, `btn-outline-admin`.
-- **Palette:** deep emerald (`#0d3226`–`#1d6b50`), warm gold (`#c9a227`), soft cream (`#faf7f0`).
-  Typography: Cormorant Garamond (display) + Inter (body), loaded from Google Fonts.
+  - **Surfaces stay neutral; brass is an accent.** Every surface comes from the warm linen ramp
+    (`--ffg-cream` page, `--ffg-surface` cards, `--ffg-cream-alt` inset). `--ffg-gold-*` marks the
+    primary action, the brand mark, the current page rule and a free table — it is **not** used for
+    paragraph text or decoration. Use `--ffg-emerald-600` (5.68:1 on the page) for interactive text.
+  - **No hue gradients, glows or coloured shadows.** Depth is a hairline (`--ffg-line`) plus
+    `--ffg-shadow-sm`. This replaced the old emerald/gold gradient buttons, radial washes and glows.
+  - **Radii and motion are tokens:** `--ffg-radius-control` (8), `-card` (12), `-panel` (16), plus
+    `--ffg-ease` and `--ffg-dur-*`. Controls are 8px, not pills. Hover changes colour/border only —
+    no `translateY` lifts or `scale` on cards.
+  - **Type:** Cormorant Garamond (display) + Inter (body), loaded from Google Fonts. Headings are
+    weight 500 (default `h1–h6` rule in `site.css`); anything at `700` renders as 600. No uppercase
+    labels with wide tracking — `.ffg-eyebrow` is sentence case with a short brass rule.
+- **Palette:** deep emerald (`#061d17`–`#12443a`), brass (`#c9a227`), warm linen (`#f6f1e7`).
   Currency is **RM (Malaysian Ringgit)**, formatted `RM @value.ToString("N2")` / `RM {x:F2}`.
 
 ---
@@ -468,7 +489,7 @@ Found while analysing; none block the build. Useful context if a task touches th
 | Duplicated logic | `GetCurrentUserId()` is copied in 3 controllers; `GetCartFromSession()` in 2; `CART_KEY` literal in 3 places. Acceptable here, but if you refactor, do it consistently and in one change. |
 | `Report` action | Not wired into `_Sidebar.cshtml` (sidebar links straight to Daily/Monthly/TopSelling), though the page exists and sets `ActiveMenu = "Report"`. |
 | `Views/Account/Orders.cshtml` | Vestigial — `Account/Orders` is now just a redirect to `Order/History`. |
-| `wwwroot/js/site.js` | Empty scaffold; genuinely unused. |
+| `wwwroot/js/site.js` | Header menu behaviour only (waits for the Bootstrap bundle on an early click, drops the stranded focus ring, closes on Escape). Loaded `defer` from `_Layout.cshtml` — keep it behaviour-only; page JavaScript stays inline in its view. |
 | Reports | `Daily`/`Monthly`/`TopSelling` exclude `CANCELLED` orders but **include `PENDING`** ones in revenue. Confirm intent before "fixing". |
 | Build warnings | `NU1902`/`NU1903`: transitive `System.Security.Cryptography.Pkcs` 10.0.0 has known vulnerabilities. Pre-existing; do not silently upgrade package versions without asking. |
 | `_Layout.cshtml` | Injects `RestaurantDbContext` directly to count favourites on every page load — a DB query per request. |
@@ -595,7 +616,8 @@ Both files are required — the `.ldf` is the transaction log, and an `.mdf` wit
   will trip implicit-required — `Product.ImageUrl` is nullable precisely because of this trap.
 
 **Add an order status**
-- Update `Models/Statuses.cs` (`OrderStatus.All`, `Flow`, `_allowed`, `Label`, `BadgeClass`, `Description`).
+- Update `Models/Statuses.cs` (`OrderStatus.All`, `Flow`, `_allowed`, `Label`, `Tone`, `Description`).
+- Pick a `Tone` for the new state, otherwise it falls back to `--idle` (neutral) on every surface.
 - Admin buttons and the customer timeline are all generated from those helpers, so they update automatically.
 - Migrate existing rows if the value replaces an old one.
 

@@ -4,49 +4,51 @@
 <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/tables.css" asp-append-version="true" />
 
-<div class="container-fluid py-4">
-    <div class="row g-4">
-        <div class="col-lg-3 col-xl-2">
-            @* Below lg the admin nav lives in an off-canvas drawer; `offcanvas-lg` turns it
-               back into the normal sidebar column at lg+, so the desktop layout is unchanged. *@
+<div class="container-fluid px-4 py-4">
+    @* A real app rail: the sidebar keeps a fixed 256px and the content takes
+       the rest of the window (an app shell, not a centred column). *@
+    <div class="admin-shell">
+        <div class="admin-aside-col">
+            @* Below lg the admin nav lives in a drawer; the inline-flex column is
+               what turns it back into a real sidebar at lg+. *@
             <button class="admin-nav-toggle-bar d-lg-none" type="button"
                     data-bs-toggle="offcanvas" data-bs-target="#adminSidebar"
                     aria-controls="adminSidebar" aria-label="Open admin menu">
-                <span><i class="fa-solid fa-bars me-2"></i>Admin Menu</span>
-                <i class="fa-solid fa-chevron-right admin-toggle-chev"></i>
+                <span><i class="fa-solid fa-bars me-2" aria-hidden="true"></i>Menu</span>
+                <i class="fa-solid fa-chevron-right admin-toggle-chev" aria-hidden="true"></i>
             </button>
 
             <div class="offcanvas-lg offcanvas-start admin-drawer" id="adminSidebar"
                  tabindex="-1" aria-labelledby="adminSidebarLabel">
                 <div class="offcanvas-header">
-                    <h5 class="offcanvas-title" id="adminSidebarLabel">
-                        <i class="fa-solid fa-bars me-2"></i>Admin Menu
-                    </h5>
+                    <h5 class="offcanvas-title" id="adminSidebarLabel">Admin menu</h5>
                     @* Explicit data-bs-target: the drawer carries .offcanvas-lg, which does
                        not match Bootstrap's '.offcanvas' fallback lookup, so the dismiss
                        handler would otherwise find nothing and do nothing. *@
-                    <button type="button" class="btn-close btn-close-white"
+                    @* border-0: .admin-drawer .btn-close clears the white-theme
+                       invert filter, so Bootstrap's border would show through. *@
+                    <button type="button" class="btn-close border-0"
                             data-bs-dismiss="offcanvas" data-bs-target="#adminSidebar"
                             aria-label="Close admin menu"></button>
                 </div>
-                <div class="offcanvas-body">
+                <div class="offcanvas-body d-lg-block">
                     <partial name="~/Views/Admin/_Sidebar.cshtml" />
                 </div>
             </div>
         </div>
-        <div class="col-lg-9 col-xl-10">
+        <div class="admin-col">
             @if (TempData["Info"] != null)
             {
-                <div class="alert alert-success alert-dismissible fade show rounded-4 shadow-sm">
-                    <i class="fa-solid fa-circle-check me-2"></i>@TempData["Info"]
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                <div class="alert alert-success alert-dismissible fade show">
+                    <i class="fa-solid fa-circle-check me-2" aria-hidden="true"></i>@TempData["Info"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss"></button>
                 </div>
             }
             @if (TempData["Error"] != null)
             {
-                <div class="alert alert-danger alert-dismissible fade show rounded-4 shadow-sm">
-                    <i class="fa-solid fa-triangle-exclamation me-2"></i>@TempData["Error"]
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                <div class="alert alert-danger alert-dismissible fade show">
+                    <i class="fa-solid fa-triangle-exclamation me-2" aria-hidden="true"></i>@TempData["Error"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss"></button>
                 </div>
             }
             @RenderBody()

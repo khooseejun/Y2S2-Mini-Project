@@ -72,6 +72,9 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@fortawesome/fontawesome-free@6.7.2/css/all.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/dark-mode.css" asp-append-version="true" />
+    <!-- Page-wide behaviour. Deferred, so it runs after the Bootstrap bundle at
+         the end of <body> without blocking the first paint. -->
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
 </head>
 <body>
     <header class="ffg-header">
@@ -126,14 +129,14 @@
                         }
                         else
                         {
-                            <a asp-controller="Home" asp-action="Favorites" class="ffg-chip position-relative">
-                                <i class="fa-solid fa-heart"></i> Favorites
-                                <span id="favorite-badge" class="badge rounded-pill">@layoutFavoriteCount</span>
+                            <a asp-controller="Home" asp-action="Favorites" class="ffg-chip">
+                                <i class="fa-solid fa-heart" aria-hidden="true"></i> Favorites
+                                <span id="favorite-badge" class="badge @(layoutFavoriteCount == 0 ? "badge-empty" : "")">@layoutFavoriteCount</span>
                             </a>
 
-                            <a asp-controller="Home" asp-action="Cart" class="ffg-chip position-relative">
-                                <i class="fa-solid fa-basket-shopping"></i> Cart
-                                <span id="cart-badge" class="badge rounded-pill">@layoutCartCount</span>
+                            <a asp-controller="Home" asp-action="Cart" class="ffg-chip">
+                                <i class="fa-solid fa-basket-shopping" aria-hidden="true"></i> Cart
+                                <span id="cart-badge" class="badge @(layoutCartCount == 0 ? "badge-empty" : "")">@layoutCartCount</span>
                             </a>
                         }
 
@@ -141,8 +144,8 @@
                             @if (User.Identity?.IsAuthenticated == true)
                             {
                                 <li class="nav-item dropdown">
-                                    <a class="nav-link dropdown-toggle ffg-chip border-0 bg-transparent" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                        <i class="fa-regular fa-user"></i> @User.Identity.Name
+                                    <a class="nav-link dropdown-toggle ffg-chip" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="fa-regular fa-user" aria-hidden="true"></i> @User.Identity.Name
                                     </a>
                                     <ul class="dropdown-menu dropdown-menu-end ffg-user-dropdown">
                                         <li>
@@ -166,9 +169,9 @@
                             }
                             else
                             {
-                                <li class="nav-item">
+                                <li class="nav-item ffg-nav-signin">
                                     <a class="btn btn-outline-ffg btn-sm px-3" asp-controller="Account" asp-action="Login">
-                                        <i class="fa-regular fa-user me-1"></i>Sign In
+                                        <i class="fa-regular fa-user me-2" aria-hidden="true"></i>Sign in
                                     </a>
                                 </li>
                             }
@@ -201,9 +204,9 @@
                             <span class="brand-sub">Emerald Kitchen</span>
                         </span>
                     </a>
-                    <p class="mt-3 mb-0" style="max-width: 340px;">
-                        A modern bistro serving seasonal plates, slow-cooked classics and handcrafted
-                        drinks — dine in, take away, or reserve a table in seconds.
+                    <p class="mt-3 mb-0 ffg-footer-blurb">
+                        A bistro on Emerald Walk serving seasonal plates, slow-cooked classics and
+                        handcrafted drinks. Dine in, take away, or reserve a table.
                     </p>
                 </div>
 
@@ -212,34 +215,34 @@
                     <ul>
                         <li><a asp-controller="Home" asp-action="Index">Home</a></li>
                         <li><a asp-controller="Home" asp-action="Menu">Our Menu</a></li>
-                        <li><a asp-controller="Home" asp-action="Tables">Live Tables</a></li>
+                        <li><a asp-controller="Home" asp-action="Tables">Live tables</a></li>
                         <li><a asp-controller="Order" asp-action="History">My Orders</a></li>
                     </ul>
                 </div>
 
                 <div class="col-6 col-lg-3">
-                    <h6>Opening Hours</h6>
+                    <h6>Opening hours</h6>
                     <ul>
-                        <li>Monday – Thursday <span class="text-white-50">· 11am – 10pm</span></li>
-                        <li>Friday – Saturday <span class="text-white-50">· 11am – 11pm</span></li>
-                        <li>Sunday <span class="text-white-50">· 12pm – 9pm</span></li>
-                        <li class="pt-1"><a asp-controller="Home" asp-action="Tables"><i class="fa-solid fa-circle-check me-1"></i>Check table availability</a></li>
+                        <li>Monday – Thursday <span class="ffg-footer-meta">· 11am – 10pm</span></li>
+                        <li>Friday – Saturday <span class="ffg-footer-meta">· 11am – 11pm</span></li>
+                        <li>Sunday <span class="ffg-footer-meta">· 12pm – 9pm</span></li>
+                        <li class="pt-1"><a asp-controller="Home" asp-action="Tables"><i class="fa-solid fa-circle-check me-2" aria-hidden="true"></i>Check table availability</a></li>
                     </ul>
                 </div>
 
                 <div class="col-lg-3">
-                    <h6>Visit Us</h6>
+                    <h6>Visit us</h6>
                     <ul class="ffg-footer-contact">
                         <li>
-                            <i class="fa-solid fa-location-dot"></i>
+                            <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
                             <span>18 Emerald Walk,<br />Kuala Lumpur 50450, Malaysia</span>
                         </li>
                         <li>
-                            <i class="fa-solid fa-phone"></i>
+                            <i class="fa-solid fa-phone" aria-hidden="true"></i>
                             <a href="tel:+60312345678">+60 3-1234 5678</a>
                         </li>
                         <li>
-                            <i class="fa-regular fa-envelope"></i>
+                            <i class="fa-regular fa-envelope" aria-hidden="true"></i>
                             <a href="mailto:hello@ffgrestaurant.com">hello@ffgrestaurant.com</a>
                         </li>
                     </ul>
@@ -248,7 +251,7 @@
 
             <div class="ffg-footer-bottom d-flex flex-wrap justify-content-between gap-2">
                 <span>&copy; @DateTime.Now.Year FFG Restaurant. All rights reserved.</span>
-                <span>AMIT2014 Assignment Team · Crafted with care</span>
+                <span>AMIT2014 assignment · Emerald Walk, Kuala Lumpur</span>
             </div>
         </div>
     </footer>

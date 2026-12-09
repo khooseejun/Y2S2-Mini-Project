@@ -187,7 +187,8 @@ namespace RestaurantSystem.Models
             public decimal Price { get; set; }
         }
 
-        // Represents one row in the Top Selling Products ranking (Home page hero carousel)
+        // Represents one row in the Top Selling Products ranking (Home page picks strip,
+        // and the admin Top-Selling report).
         public class TopSellingItemVM
         {
             public int ProductId { get; set; }
@@ -196,6 +197,37 @@ namespace RestaurantSystem.Models
             public int CategoryId { get; set; }
             public required string CategoryName { get; set; }
             public int TotalSold { get; set; }
+        }
+
+        // One tile on the home page's live floor: the real table, as the guest will
+        // find it. Derived from Table.Status (see TableState.IsFree) rather than
+        // IsOccupied, which is only the legacy flag.
+        public class HomeTableVM
+        {
+            public int TableId { get; set; }
+            public required string TableName { get; set; }
+            public int Capacity { get; set; }
+            public bool IsFree { get; set; }
+            public required string Status { get; set; }
+        }
+
+        // Home page model: the live floor plus the kitchen's top sellers.
+        public class HomeVM
+        {
+            public List<HomeTableVM> Tables { get; set; } = new();
+            public List<TopSellingItemVM> TopSelling { get; set; } = new();
+
+            public int FreeTableCount => Tables.Count(t => t.IsFree);
+        }
+
+        // One day on the admin dashboard ledger (non-cancelled orders placed that day).
+        public class LedgerDayVM
+        {
+            public DateTime Day { get; set; }
+            public decimal Revenue { get; set; }
+            public int Orders { get; set; }
+
+            public bool IsToday => Day == DateTime.Today;
         }
 
         // ==========================================
@@ -345,7 +377,9 @@ namespace RestaurantSystem.Models
             public string? TableName { get; set; }
             public required string Status { get; set; }
             public string StatusLabel => Models.ReservationStatus.Label(Status);
-            public string StatusBadgeClass => Models.ReservationStatus.BadgeClass(Status);
+            // The shared status token (see .ffg-status in site.css). Tone = colour by
+            // meaning, Label = the word that always travels with it.
+            public string StatusTone => Models.ReservationStatus.Tone(Status);
             public string? SpecialRequests { get; set; }
             public DateTime CreatedDate { get; set; }
 
@@ -377,7 +411,8 @@ namespace RestaurantSystem.Models
             public string? Location { get; set; }
             public required string Status { get; set; }
             public bool IsOccupied { get; set; }
-            public string StatusBadgeClass => Models.TableState.BadgeClass(Status);
+            public string StatusTone => Models.TableState.Tone(Status);
+            public string StatusLabel => Models.TableState.Label(Status);
         }
 
         // A single line item on a receipt / order summary
@@ -400,7 +435,7 @@ namespace RestaurantSystem.Models
             public DateTime OrderDate { get; set; }
             public required string Status { get; set; }
             public string StatusLabel => Models.OrderStatus.Label(Status);
-            public string StatusBadgeClass => Models.OrderStatus.BadgeClass(Status);
+            public string StatusTone => Models.OrderStatus.Tone(Status);
             public decimal TotalAmount { get; set; }
             public required string DiningOption { get; set; }
             public string OrderTypeLabel => Models.OrderType.Label(DiningOption);
@@ -499,7 +534,7 @@ namespace RestaurantSystem.Models
             public string? DiningOption { get; set; }
             public string OrderTypeLabel => Models.OrderType.Label(DiningOption);
             public string StatusLabel => Models.OrderStatus.Label(OrderStatus);
-            public string StatusBadgeClass => Models.OrderStatus.BadgeClass(OrderStatus);
+            public string StatusTone => Models.OrderStatus.Tone(OrderStatus);
 
             public string? PaymentMethod { get; set; }
             public string? DeliveryAddress { get; set; }

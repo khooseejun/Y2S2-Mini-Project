@@ -1,87 +1,89 @@
 @model List<Product>
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = "Product Management";
+    ViewData["Title"] = "Products";
     ViewBag.ActiveMenu = "Products";
 }
 
 <div class="admin-page-header">
     <div>
-        <h2>Product Management</h2>
-        <span class="text-muted small">Manage menu items and inventory</span>
+        <h2>Products</h2>
+        <span class="admin-page-sub">Menu items, prices and stock</span>
     </div>
-    <div class="d-flex align-items-center gap-2">
-        <button type="button" id="headerDeleteBtn" class="btn btn-danger rounded-pill px-4 fw-bold" onclick="submitBulkDelete()">
-            <i class="fa-solid fa-trash me-1"></i> Delete ☑
+    <div class="admin-page-actions">
+        @* Hidden until at least one row is ticked (d-none in the markup). *@
+        <button type="button" id="headerDeleteBtn"
+                class="btn btn-danger-soft d-none" onclick="submitBulkDelete()">
+            <i class="fa-solid fa-trash me-2" aria-hidden="true"></i>Delete selected
         </button>
-        <a asp-action="CreateProduct" class="btn btn-orange rounded-pill px-4 fw-bold">
-            <i class="fa-solid fa-plus me-1"></i> Add Product
+        <a asp-action="CreateProduct" class="btn btn-admin">
+            <i class="fa-solid fa-plus me-2" aria-hidden="true"></i>Add product
         </a>
     </div>
 </div>
 
-<div class="card border-0 shadow-sm rounded-4 overflow-hidden admin-table-card">
-    <div class="card-body p-0">
-        <table class="table table-hover align-middle mb-0">
-            <thead>
+<div class="admin-table-card">
+    <table class="table table-hover align-middle mb-0">
+        <thead>
+            <tr>
+                <th style="width: 40px;">
+                    <span class="visually-hidden">Select</span>
+                </th>
+                <th class="admin-id">ID</th>
+                <th>Dish</th>
+                <th>Category</th>
+                <th class="admin-num">Price</th>
+                <th class="admin-num">Stock</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
                 <tr>
-                    <th></th>
-                    <th>ID</th>
-                    <th>Image</th>
-                    <th>Name</th>
-                    <th>Category</th>
-                    <th>Price</th>
-                    <th>Stock</th>
-                    <th class="text-end">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var item in Model)
-                {
-                    <tr>
-                        <td><input type="checkbox" class="form-check-input row-checkbox" value="@item.ProductId" /></td>
-                        <td class="fw-bold">@item.ProductId</td>
-                        <td>
+                    <td><input type="checkbox" class="form-check-input row-checkbox" value="@item.ProductId"
+                               aria-label="Select @item.ProductName" /></td>
+                    <td class="admin-id">@item.ProductId</td>
+                    <td>
+                        <span class="d-inline-flex align-items-center gap-2">
                             @if (!string.IsNullOrEmpty(item.ImageUrl))
                             {
-                                <img src="@item.ImageUrl" alt="@item.ProductName" style="width:50px;height:50px;object-fit:cover;" class="rounded-3" />
+                                <img src="@item.ImageUrl" alt="" width="32" height="32"
+                                     style="width:32px;height:32px;object-fit:cover;border-radius:6px;" />
                             }
-                        </td>
-                        <td class="fw-semibold">@item.ProductName</td>
-                        <td>@item.Category?.CategoryName</td>
-                        <td>RM @item.Price.ToString("F2")</td>
-                        <td>
-                            @if (item.StockQuantity == 0)
-                            {
-                                <span class="badge bg-dark rounded-pill px-3 py-2">Out of Stock</span>
-                            }
-                            else if (item.StockQuantity < 20)
-                            {
-                                <span class="badge bg-danger rounded-pill px-3 py-2">@item.StockQuantity left</span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-success rounded-pill px-3 py-2">@item.StockQuantity in stock</span>
-                            }
-                        </td>
-                        <td class="text-end">
-                            <div class="table-actions">
-                                <a asp-action="EditProduct" asp-route-id="@item.ProductId" class="btn btn-sm btn-secondary rounded-pill px-2 py-1 fw-bold">Edit</a>
-                                <a asp-action="DeleteProduct" asp-route-id="@item.ProductId" class="btn btn-sm btn-danger rounded-pill px-2 py-1 fw-bold">Delete</a>
-                            </div>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+                            <span>@item.ProductName</span>
+                        </span>
+                    </td>
+                    <td class="admin-secondary">@item.Category?.CategoryName</td>
+                    <td class="admin-num">RM @item.Price.ToString("N2")</td>
+                    <td class="admin-num">
+                        @if (item.StockQuantity == 0)
+                        {
+                            <span class="ffg-status ffg-status--bad">Out of stock</span>
+                        }
+                        else if (item.StockQuantity < 20)
+                        {
+                            <span class="ffg-status ffg-status--act">@item.StockQuantity left</span>
+                        }
+                        else
+                        {
+                            <span class="ffg-status ffg-status--idle">@item.StockQuantity</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        <div class="table-actions">
+                            <a asp-action="EditProduct" asp-route-id="@item.ProductId" class="btn btn-sm btn-outline-admin">Edit</a>
+                            <a asp-action="DeleteProduct" asp-route-id="@item.ProductId" class="btn btn-sm btn-danger-soft">Delete</a>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <partial name="_Pager" />
 </div>
 
-<partial name="_Pager" />
-
 <form id="bulkForm" asp-action="DeleteProductsBatch" method="post" class="d-none"></form>
-
-<a asp-action="Dashboard" class="btn btn-outline-admin rounded-pill mt-3">Back to Dashboard</a>
 
 @section Scripts {
     <script>
@@ -93,11 +95,7 @@
 
         function updateBulkBar() {
             var count = $('.row-checkbox:checked').length;
-            if (count > 0) {
-                $('#headerDeleteBtn').removeClass('d-none');
-            } else {
-                $('#headerDeleteBtn').addClass('d-none');
-            }
+            $('#headerDeleteBtn').toggleClass('d-none', count === 0);
         }
 
         function submitBulkDelete() {

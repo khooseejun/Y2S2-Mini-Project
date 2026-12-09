@@ -19,7 +19,7 @@ namespace RestaurantSystem.Controllers
         }
 
         // ==========================================
-        // Home Page: hero banner + Top Selling carousel
+        // Home Page: hero scene + live floor + top-selling picks
         // ==========================================
         // Home/Index
         public IActionResult Index()
@@ -46,10 +46,30 @@ namespace RestaurantSystem.Controllers
                                   CategoryName = g.Key.CategoryName,
                                   TotalSold = g.Sum(x => x.od.Quantity)
                               })
-                               .Take(5)
+                               .Take(4)
                                .ToList();
 
-            return View(topSelling);
+            // The hero's live floor shows the same availability rule the checkout
+            // enforces (TableState.IsFree), so the page can never promise a table
+            // that the order form would then refuse.
+            var tables = _db.Tables
+                             .OrderBy(t => t.TableId)
+                             .Select(t => new HomeTableVM
+                             {
+                                 TableId = t.TableId,
+                                 TableName = t.TableName,
+                                 Capacity = t.Capacity,
+                                 IsFree = !t.IsOccupied &&
+                                          (t.Status == TableState.Available || t.Status == TableState.Cleaning),
+                                 Status = t.Status
+                             })
+                             .ToList();
+
+            return View(new HomeVM
+            {
+                Tables = tables,
+                TopSelling = topSelling
+            });
         }
 
         // ==========================================

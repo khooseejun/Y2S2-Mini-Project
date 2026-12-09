@@ -21,17 +21,17 @@ html.dark-mode {
          page -> surface-2 : 1.47:1
          surface-1 -> 2    : 1.22:1
     ================================================================== */
-    --ffg-bg:          #081210;   /* page background            */
-    --ffg-surface-1:   #16261f;   /* raised: cards, panels      */
-    --ffg-surface-2:   #20362d;   /* overlay: menus, modals, hover */
+    --ffg-bg:          #0a1512;   /* page background            */
+    --ffg-surface-1:   #13241e;   /* raised: cards, panels      */
+    --ffg-surface-2:   #1b322a;   /* overlay: menus, modals, hover */
 
     --ffg-cream:       var(--ffg-bg);
     --ffg-cream-alt:   var(--ffg-surface-1);
     --ffg-surface:     var(--ffg-surface-1);
 
-    /* Borders — a touch stronger than the old #263a32 so edges read */
-    --ffg-line:        #2b4137;
-    --ffg-line-strong: #3a5449;
+    /* Borders — a touch stronger than the surface so edges read */
+    --ffg-line:        #253a32;
+    --ffg-line-strong: #344c42;
 
     /* ==================================================================
        TEXT
@@ -60,6 +60,7 @@ html.dark-mode {
     --ffg-emerald-800: #cfe4d8;
     --ffg-emerald-700: #a8d4bd;
     --ffg-emerald-600: #8dc7a9;
+    --ffg-emerald-500: #4f9b7c;
     --ffg-emerald-100: #163027;
 
     --ffg-gold-700:    #e0c368;
@@ -138,21 +139,19 @@ html.dark-mode {
 
 html.dark-mode body {
     background-color: var(--ffg-cream) !important;
-    background-image:
-        radial-gradient(1100px 520px at 100% -10%, rgba(201, 162, 39, 0.1), transparent 60%),
-        radial-gradient(900px 480px at -10% 10%, rgba(29, 107, 80, 0.18), transparent 55%);
     color: var(--ffg-ink) !important;
-    transition: background-color 0.2s ease, color 0.2s ease;
+    transition: background-color var(--ffg-dur-base) var(--ffg-ease),
+                color var(--ffg-dur-base) var(--ffg-ease);
 }
 
 /* Header + nav */
 html.dark-mode .ffg-header {
-    background: rgba(11, 20, 17, 0.92);
+    background: rgba(10, 21, 18, 0.94);
     border-bottom-color: var(--ffg-line);
 }
 
 html.dark-mode .ffg-announce {
-    background: #050f0c;
+    background: #061d17;
 }
 
 html.dark-mode .ffg-brand-text .brand-name {
@@ -160,34 +159,48 @@ html.dark-mode .ffg-brand-text .brand-name {
 }
 
 html.dark-mode .ffg-nav .nav-link {
-    color: var(--ffg-ink);
+    color: var(--ffg-ink-soft);
 }
 
-html.dark-mode .ffg-nav .nav-link:hover,
+html.dark-mode .ffg-nav .nav-link:hover {
+    color: var(--ffg-ink);
+    background: transparent;
+}
+
 html.dark-mode .ffg-nav .nav-link.active {
-    color: var(--ffg-gold-400);
-    background: rgba(201, 162, 39, 0.1);
+    color: var(--ffg-ink);
+    background: transparent;
+}
+
+html.dark-mode .ffg-nav .nav-link.active::after {
+    background: var(--ffg-gold-500);
 }
 
 html.dark-mode .ffg-chip {
-    background: var(--ffg-surface);
+    background: transparent;
     border-color: var(--ffg-line);
-    color: var(--ffg-ink);
+    color: var(--ffg-ink-soft);
 }
 
 html.dark-mode .ffg-chip:hover {
-    border-color: var(--ffg-gold-500);
-    color: var(--ffg-gold-400);
-    background: var(--ffg-cream-alt);
+    border-color: var(--ffg-line-strong);
+    color: var(--ffg-ink);
+    background: var(--ffg-surface-1);
+}
+
+html.dark-mode .ffg-chip .badge {
+    background: transparent !important;
+    color: var(--ffg-ink-soft);
 }
 
 html.dark-mode .theme-toggle-btn {
-    color: var(--ffg-gold-400);
+    color: var(--ffg-ink-soft);
     border-color: var(--ffg-line);
 }
 
 html.dark-mode .theme-toggle-btn:hover {
-    background-color: var(--ffg-cream-alt);
+    background-color: var(--ffg-surface-1);
+    border-color: var(--ffg-line-strong);
 }
 
 /* Cards, tables, forms */
@@ -199,97 +212,33 @@ html.dark-mode .admin-table-card {
 }
 
 /* ==========================================================================
-   ADMIN: the emerald gradient style, darkened for the dark theme
-
-   Every admin panel keeps the SAME gradient treatment it has in light mode
-   (emerald sweep + a gold radial accent), but the stops are swapped for
-   --ffg-emerald-grad-start / -end, which stay dark in both themes.
-
-   Reusing the original --ffg-emerald-900 stop would NOT work here: in dark
-   mode that token is a near-white text colour, so the panel would render as a
-   white sheet with white labels on top.
+   ADMIN
+   The admin sidebar, table headers, nav state and buttons are built from the
+   shared tokens in admin.css, so they adapt on their own (this file used to
+   re-skin them with emerald gradients). Only the pieces that need a different
+   surface step in the dark theme are listed below.
    ========================================================================== */
 
-/* Left sidebar — emerald sweep + gold radial accent */
-html.dark-mode .admin-sidebar {
-    background:
-        radial-gradient(300px 180px at 100% 0%, rgba(201, 162, 39, 0.18), transparent 65%),
-        linear-gradient(165deg, var(--ffg-emerald-grad-start), var(--ffg-emerald-grad-end)) !important;
-}
-
-/* Table header row (the "first row") */
-html.dark-mode .admin-table-card thead th {
-    background: linear-gradient(120deg, var(--ffg-emerald-grad-start), var(--ffg-emerald-grad-end)) !important;
-    color: rgba(255, 255, 255, 0.94) !important;
-}
-
-/* Active sidebar link — gold gradient, same as light mode */
-html.dark-mode .admin-nav-link.active {
-    background: linear-gradient(135deg, var(--ffg-gold-400), var(--ffg-gold-500)) !important;
-    color: var(--ffg-emerald-deep) !important;
-    font-weight: 700;
-}
-
-/* --------------------------------------------------------------------------
-   ADMIN BUTTONS (.btn-admin / .btn-outline-admin)
-
-   Used on every admin page — User Manage, Orders, Kitchen, Reservations,
-   Tables, Payments, and the report filters. admin.css paints them with
-   `background-color: var(--ffg-emerald-800)`, but in dark mode that token is a
-   PALE tint (#cfe4d8) while the label stays #ffffff — so the button looked like
-   washed-out white with invisible text.
-
-   Flattened onto the same emerald gradient used by the admin panels, so the
-   buttons match the sidebar / table-header style exactly.
-   -------------------------------------------------------------------------- */
+/* The primary admin action carries white text in both themes, so it needs a
+   deeper emerald plate than the mid-shade that reads on light. */
 html.dark-mode .btn-admin {
-    background: linear-gradient(135deg, var(--ffg-emerald-grad-start), var(--ffg-emerald-grad-end)) !important;
-    border: 1px solid var(--ffg-line-strong) !important;
-    color: #ffffff !important;
+    background: var(--ffg-emerald-600) !important;
+    border-color: var(--ffg-emerald-600) !important;
+    color: var(--ffg-emerald-950) !important;
 }
 
 html.dark-mode .btn-admin:hover,
 html.dark-mode .btn-admin:focus {
-    background: linear-gradient(135deg, var(--ffg-emerald-grad-end), #1e4d39) !important;
-    border-color: var(--ffg-gold-500) !important;
-    color: var(--ffg-gold-400) !important;
+    background: var(--ffg-emerald-700) !important;
+    border-color: var(--ffg-emerald-700) !important;
+    color: var(--ffg-emerald-950) !important;
 }
 
-/* Outline variant: transparent plate with a readable emerald label. The light
-   theme uses a fixed #cfc6b5 border, which is too pale on a dark page. */
-html.dark-mode .btn-outline-admin {
-    background-color: transparent !important;
-    border: 1px solid var(--ffg-line-strong) !important;
-    color: var(--ffg-ink) !important;
-}
-
-html.dark-mode .btn-outline-admin:hover,
-html.dark-mode .btn-outline-admin:focus,
-html.dark-mode .btn-outline-admin.active {
-    background: linear-gradient(135deg, var(--ffg-emerald-grad-start), var(--ffg-emerald-grad-end)) !important;
-    border-color: var(--ffg-emerald-grad-start) !important;
-    color: #ffffff !important;
-}
-
-/* Featured dashboard stat card — emerald sweep + gold radial accent */
-html.dark-mode .ffg-stat-card.is-featured {
-    background:
-        radial-gradient(280px 160px at 100% 0%, rgba(201, 162, 39, 0.28), transparent 68%),
-        linear-gradient(140deg, var(--ffg-emerald-grad-start), var(--ffg-emerald-grad-end)) !important;
-    border-color: rgba(201, 162, 39, 0.3) !important;
-    color: #ffffff;
-}
-
-/* Report tile icon plate */
-html.dark-mode .ffg-report-tile .tile-icon {
-    background: linear-gradient(150deg, var(--ffg-emerald-grad-start), var(--ffg-emerald-grad-end)) !important;
-    color: var(--ffg-gold-400);
-}
-
-/* Bulk action bar */
-html.dark-mode .bulk-action-bar {
-    background: linear-gradient(120deg, var(--ffg-emerald-grad-start), var(--ffg-emerald-grad-end)) !important;
-    color: #ffffff;
+/* Reaches (Pages label on the current table page) and one-off summaries. */
+html.dark-mode .admin-strip,
+html.dark-mode .admin-report-figures .fig,
+html.dark-mode .admin-panel {
+    background: var(--ffg-surface-1) !important;
 }
 
 /* Gold action buttons used throughout the admin forms */
@@ -372,8 +321,10 @@ html.dark-mode .ffg-pagination .page-item.active .page-link {
 
 /* ---------- Brand mark (logo plate) ---------- */
 html.dark-mode .ffg-brand-mark {
-    background: var(--ffg-panel-solid-deep) !important;
+    /* Brass in both themes: the mark is the one solid accent colour. */
+    background: var(--ffg-gold-500) !important;
     background-image: none !important;
+    color: var(--ffg-emerald-950) !important;
 }
 
 /* ==========================================================================
@@ -392,12 +343,13 @@ html.dark-mode .ffg-menu-hero {
     color: #ffffff;
 }
 
-/* Selected category pill in the menu filter panel */
+/* Selected category in the menu filter panel: the raised row step, matching
+   the rest of the app. A brass fill here competed with the primary action. */
 html.dark-mode .ffg-category-pill.active {
-    background: var(--ffg-gold-500) !important;
+    background: var(--ffg-surface-2) !important;
     background-image: none !important;
-    border-color: var(--ffg-gold-500) !important;
-    color: var(--ffg-emerald-deep) !important;
+    border-color: var(--ffg-line-strong) !important;
+    color: var(--ffg-ink) !important;
 }
 
 /* Profile page header banner */
@@ -433,16 +385,26 @@ html.dark-mode .ffg-product-media .ffg-tag {
 
 /* Call-to-action band at the foot of the home page */
 html.dark-mode .ffg-cta-band {
-    background: var(--ffg-panel-solid) !important;
+    /* Sits a step above the page so the band still reads on a dark page. */
+    background: var(--ffg-surface-1) !important;
     background-image: none !important;
-    color: #ffffff;
+    border: 1px solid var(--ffg-line);
+    color: var(--ffg-ink);
 }
 
-/* Feature icon plates ("Live table service", etc.) */
-html.dark-mode .ffg-feature-icon {
-    background: var(--ffg-panel-solid-deep) !important;
-    background-image: none !important;
-    color: var(--ffg-gold-400);
+html.dark-mode .ffg-cta-band h2 {
+    color: var(--ffg-ink);
+}
+
+html.dark-mode .ffg-cta-band p,
+html.dark-mode .ffg-cta-band .ffg-eyebrow {
+    color: var(--ffg-muted);
+}
+
+/* The home page's hero scene and live floor use theme-independent inks on
+   purpose: the room is dark in both themes, so the caption stays light. */
+html.dark-mode .ffg-floor-card {
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
 }
 
 html.dark-mode .card-header {
@@ -633,17 +595,27 @@ html.dark-mode .nav-pills .nav-link.active {
     color: #ffffff !important;
 }
 
-/* Table status cards: keep available / occupied visually distinct */
-html.dark-mode .table-card.status-available {
-    background-color: rgba(31, 122, 85, 0.18) !important;
-    border-color: rgba(31, 122, 85, 0.5) !important;
+/* Table status cards. The brass status dot carries "free" in both themes, so
+   dark mode only needs the card surfaces to stay neutral. */
+html.dark-mode .table-card.status-available,
+html.dark-mode .table-card.status-occupied {
+    background-color: var(--ffg-surface) !important;
+    border-color: var(--ffg-line) !important;
     color: var(--ffg-ink) !important;
 }
 
-html.dark-mode .table-card.status-occupied {
-    background-color: rgba(166, 61, 61, 0.2) !important;
-    border-color: rgba(166, 61, 61, 0.5) !important;
-    color: var(--ffg-ink) !important;
+html.dark-mode .table-card.status-available {
+    border-color: rgba(211, 171, 58, 0.55) !important;
+}
+
+html.dark-mode .ffg-table-icon {
+    background: var(--ffg-surface-2) !important;
+    color: var(--ffg-muted) !important;
+}
+
+html.dark-mode .status-available .ffg-table-icon {
+    background: var(--ffg-gold-100) !important;
+    color: var(--ffg-gold-400) !important;
 }
 
 /* Footer */
@@ -735,13 +707,11 @@ html.dark-mode .dropdown-divider {
 
 /* Cards get the new measured shadow so they lift off the page */
 html.dark-mode .card,
-html.dark-mode .admin-table-card,
-html.dark-mode .ffg-stat-card {
+html.dark-mode .admin-table-card {
     box-shadow: var(--ffg-shadow-sm) !important;
 }
 
-html.dark-mode .card:hover,
-html.dark-mode .ffg-stat-card:hover {
+html.dark-mode .card:hover {
     box-shadow: var(--ffg-shadow) !important;
 }
 
@@ -929,13 +899,13 @@ html.dark-mode .offcanvas-backdrop.show {
     opacity: 0.65;
 }
 
-/* Admin drawer already has an emerald plate from admin.css — do not let the
-   generic rule above paint the theme surface over it. */
+/* The admin drawer is a linen sheet in both themes, so it takes the theme
+   surface instead of the generic offcanvas overlay colour. */
 html.dark-mode .admin-drawer {
-    background-color: transparent !important;
-    color: #ffffff !important;
+    background-color: var(--ffg-cream) !important;
+    color: var(--ffg-ink) !important;
 }
 
 html.dark-mode .admin-drawer .offcanvas-header {
-    border-color: rgba(255, 255, 255, 0.12) !important;
+    border-color: var(--ffg-line) !important;
 }

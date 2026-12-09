@@ -71,7 +71,11 @@ namespace RestaurantSystem.Models
             return allowed;
         }
 
-        /// <summary>Customer-facing label and badge colour for each status.</summary>
+        /// <summary>
+        /// Display label for each status. One set of words is shared by the admin
+        /// and customer screens (they used to disagree, e.g. "In progress" in the
+        /// kitchen and "Preparing" on the customer's tracking page).
+        /// </summary>
         public static string Label(string? status) => status switch
         {
             Pending => "Pending",
@@ -83,15 +87,20 @@ namespace RestaurantSystem.Models
             _ => status ?? "Unknown",
         };
 
-        public static string BadgeClass(string? status) => status switch
+        /// <summary>
+        /// Tone for the shared status token (.ffg-status). Only four tones, and each
+        /// one means something: brass = needs the next action, emerald = done well,
+        /// red = went wrong, neutral = waiting or filed. Colour never stands alone:
+        /// every token prints its label too.
+        /// </summary>
+        public static string Tone(string? status) => status switch
         {
-            Pending => "bg-warning text-dark",
-            Confirmed => "bg-info text-dark",
-            Preparing => "bg-primary",
-            Ready => "bg-success",
-            Completed => "bg-secondary",
-            Cancelled => "bg-danger",
-            _ => "bg-light text-dark",
+            Confirmed => "ffg-status--act",     // kitchen should start it
+            Preparing => "ffg-status--act",
+            Ready => "ffg-status--good",        // done, waiting to be served
+            Completed => "ffg-status--good",
+            Cancelled => "ffg-status--bad",
+            _ => "ffg-status--idle",            // pending
         };
 
         /// <summary>Short helper text shown to the customer on the tracking timeline.</summary>
@@ -163,14 +172,25 @@ namespace RestaurantSystem.Models
         public static bool IsFree(string? state) =>
             state == Available || state == Cleaning;
 
-        public static string BadgeClass(string? state) => state switch
+        public static string Label(string? state) => state switch
         {
-            Available => "bg-success",
-            Reserved => "bg-info text-dark",
-            Occupied => "bg-danger",
-            Cleaning => "bg-warning text-dark",
-            Unavailable => "bg-secondary",
-            _ => "bg-light text-dark",
+            Available => "Available",
+            Reserved => "Reserved",
+            Occupied => "Occupied",
+            Cleaning => "Cleaning",
+            Unavailable => "Unavailable",
+            _ => state ?? "Unknown",
+        };
+
+        /// <summary>See <see cref="OrderStatus.Tone"/> — the same four tones.</summary>
+        public static string Tone(string? state) => state switch
+        {
+            Available => "ffg-status--good",
+            Cleaning => "ffg-status--act",
+            Reserved => "ffg-status--idle",
+            Occupied => "ffg-status--bad",      // the admin's "busy" signal
+            Unavailable => "ffg-status--idle",
+            _ => "ffg-status--idle",
         };
     }
 
@@ -197,14 +217,13 @@ namespace RestaurantSystem.Models
             _ => status ?? "Unknown",
         };
 
-        public static string BadgeClass(string? status) => status switch
+        public static string Tone(string? status) => status switch
         {
-            Pending => "bg-warning text-dark",
-            Confirmed => "bg-success",
-            Cancelled => "bg-secondary",
-            Rejected => "bg-danger",
-            Completed => "bg-dark",
-            _ => "bg-light text-dark",
+            Confirmed => "ffg-status--good",
+            Completed => "ffg-status--good",
+            Rejected => "ffg-status--bad",
+            Cancelled => "ffg-status--idle",
+            _ => "ffg-status--act",             // pending: staff should look at it
         };
     }
 }

@@ -94,7 +94,8 @@ flowchart TD
     I --> J[Shopping Cart]
 ```
 
-**As built:** Home page (`/`) shows restaurant info plus a "top selling" carousel built from real order
+**As built:** Home page (`/`) opens on the dining room with a live floor (each table's real status, from
+the `Tables` data) plus a "most ordered" ranking built from real order
 data. Menu (`/Home/Menu`) is AJAX-driven with search, category filter, price range, sorting and pagination
 (9 per page). Product detail pages show an image, description, price and available add-ons. Navigation
 exposes Home / Our Menu / Tables / Reservations plus a cart and favourites badge.
@@ -424,7 +425,7 @@ site immediately.
 database** — there is no admin screen yet for creating or editing them.
 
 **Not implemented:** **promotions and featured items** — no promotions module exists; the home page
-"top selling" carousel is derived from real order data, not curated.
+"most ordered" ranking is derived from real order data, not curated.
 
 ### 3.5 Table Management ✅ Implemented
 

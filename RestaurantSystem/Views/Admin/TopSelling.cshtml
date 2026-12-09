@@ -1,98 +1,87 @@
 @model TopSellingVM
 @{
     Layout = "~/Views/Admin/_AdminLayout.cshtml";
-    ViewData["Title"] = "Top-Selling Foods";
+    ViewData["Title"] = "Top selling";
     ViewBag.ActiveMenu = "ReportTopSelling";
+
+    string range = Model.From.HasValue && Model.To.HasValue
+        ? $"{Model.From.Value:dd MMM yyyy} – {Model.To.Value:dd MMM yyyy}"
+        : "All time";
 }
 
 <div class="admin-page-header">
     <div>
-        <h2>Top-Selling Foods</h2>
-        <span class="text-muted small">Best performing menu items</span>
+        <h2>Top selling</h2>
+        <span class="admin-page-sub">@range</span>
     </div>
-    <form method="get" asp-action="TopSelling" class="d-flex align-items-center gap-2 flex-wrap">
-        <input type="date" name="from" value="@(Model.From.HasValue ? Model.From.Value.ToString("yyyy-MM-dd") : "")" class="form-control rounded-pill" style="width:160px;" />
-        <span class="text-muted">&ndash;</span>
-        <input type="date" name="to" value="@(Model.To.HasValue ? Model.To.Value.ToString("yyyy-MM-dd") : "")" class="form-control rounded-pill" style="width:160px;" />
-        <button type="submit" class="btn btn-admin rounded-pill px-3 fw-bold">View</button>
-        <a asp-action="TopSelling" class="btn btn-outline-secondary rounded-pill">All Time</a>
-    </form>
-</div>
-
-<div class="row mb-4">
-    <div class="col-md-6 mb-3">
-        <div class="card border-0 shadow-sm rounded-4 p-4 text-white bg-dark">
-            <h6 class="text-uppercase opacity-75">Total Revenue</h6>
-            <h2 class="display-6 fw-bold">RM @Model.TotalRevenue.ToString("N2")</h2>
-            <small class="opacity-75">@(Model.From?.ToString("MMM dd, yyyy")) - @(Model.To?.ToString("MMM dd, yyyy"))</small>
-        </div>
-    </div>
-    <div class="col-md-6 mb-3">
-        <div class="card border-0 shadow-sm rounded-4 p-4 bg-light text-dark">
-            <h6 class="text-uppercase text-muted">Total Orders</h6>
-            <h2 class="display-6 fw-bold text-orange">@Model.TotalOrders</h2>
-            <small class="text-muted">Unique items sold: @Model.Items.Count</small>
-        </div>
+    <div class="admin-page-actions">
+        <form method="get" asp-action="TopSelling" class="d-flex flex-wrap align-items-center gap-2">
+            <input type="date" name="from" value="@(Model.From.HasValue ? Model.From.Value.ToString("yyyy-MM-dd") : "")"
+                   class="form-control admin-search" style="max-width: 160px;" aria-label="From date" />
+            <span class="admin-muted">–</span>
+            <input type="date" name="to" value="@(Model.To.HasValue ? Model.To.Value.ToString("yyyy-MM-dd") : "")"
+                   class="form-control admin-search" style="max-width: 160px;" aria-label="To date" />
+            <button type="submit" class="btn btn-outline-admin">View</button>
+        </form>
+        @* No "All time" link: the action requires From and To and falls back to
+           this month, so the label would have claimed something untrue. *@
+        <a asp-action="TopSelling" asp-route-from="@DateTime.Today.AddDays(-6).ToString("yyyy-MM-dd")"
+           asp-route-to="@DateTime.Today.ToString("yyyy-MM-dd")" class="btn btn-outline-admin">Last 7 days</a>
     </div>
 </div>
 
-<div class="card border-0 shadow-sm rounded-4 overflow-hidden admin-table-card">
-    <div class="p-4 pb-0">
-        <h4 class="fw-bold">Ranking</h4>
+<div class="admin-report-figures">
+    <div class="fig">
+        <p class="k">Revenue</p>
+        <p class="v"><span class="cur">RM</span>@Model.TotalRevenue.ToString("N2")</p>
+        <p class="note">@range</p>
     </div>
+    <div class="fig">
+        <p class="k">Orders</p>
+        <p class="v">@Model.TotalOrders</p>
+        <p class="note">@Model.Items.Count @(Model.Items.Count == 1 ? "dish" : "dishes") sold</p>
+    </div>
+</div>
+
+<div class="admin-panel">
+    <h3>Ranking</h3>
+
     @if (Model.Items.Count == 0)
     {
-        <div class="p-4">
-            <div class="alert alert-info rounded-4">
-                <i class="fa-solid fa-circle-info me-2"></i>
-                @(Model.EmptyHint ?? "No sales recorded in the selected period.")
-                @if (Model.LatestSaleDate.HasValue)
-                {
-                    var weekBack = Model.LatestSaleDate.Value.AddDays(-7).ToString("yyyy-MM-dd");
+        <div class="admin-empty">
+            <i class="fa-solid fa-utensils" aria-hidden="true"></i>
+            @(Model.EmptyHint ?? "No sales recorded in the selected period")
+            @if (Model.LatestSaleDate.HasValue)
+            {
+                var weekBack = Model.LatestSaleDate.Value.AddDays(-7).ToString("yyyy-MM-dd");
+                <div class="mt-2">
                     <a asp-action="TopSelling" asp-route-from="@weekBack"
                        asp-route-to="@Model.LatestSaleDate.Value.ToString("yyyy-MM-dd")"
-                       class="btn btn-sm btn-admin rounded-pill ms-2">
-                        View week ending @Model.LatestSaleDate.Value.ToString("dd MMM yyyy")
-                    </a>
-                }
-            </div>
+                       class="btn btn-outline-admin">View week ending @Model.LatestSaleDate.Value.ToString("dd MMM yyyy")</a>
+                </div>
+            }
         </div>
     }
     else
     {
         decimal maxQty = Model.Items.Max(x => x.Quantity);
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th style="width:60px;">#</th>
-                        <th>Product</th>
-                        <th style="width:30%;">Popularity</th>
-                        <th class="text-center">Quantity</th>
-                        <th class="text-end">Revenue</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @for (int i = 0; i < Model.Items.Count; i++)
-                    {
-                        var item = Model.Items[i];
-                        decimal pct = maxQty > 0 ? (decimal)item.Quantity / maxQty * 100 : 0;
-                        <tr>
-                            <td>
-                                <span class="badge @(i < 3 ? "bg-warning text-dark" : "bg-dark") rounded-pill px-3 py-2">@(i + 1)</span>
-                            </td>
-                            <td class="fw-semibold">@item.ProductName</td>
-                            <td>
-                                <div class="progress rounded-pill" style="height:10px;">
-                                    <div class="progress-bar @(i < 3 ? "bg-warning" : "bg-success")" style="width:@pct.ToString("0")%"></div>
-                                </div>
-                            </td>
-                            <td class="text-center fw-bold">@item.Quantity</td>
-                            <td class="text-end">RM @item.Revenue.ToString("N2")</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+        <ul class="admin-bar-list">
+            @for (int i = 0; i < Model.Items.Count; i++)
+            {
+                var item = Model.Items[i];
+                int pct = maxQty > 0 ? (int)Math.Round(item.Quantity / maxQty * 100) : 0;
+                @* One series, one colour: every bar in the ranking is the same emerald
+                   step. Rank carries the hierarchy, not a second colour. *@
+                <li>
+                    <span class="rank">@(i + 1)</span>
+                    <span class="d-flex flex-column gap-1">
+                        <span>@item.ProductName</span>
+                        <span class="track"><span class="fill" style="width:@pct%"></span></span>
+                    </span>
+                    <span class="qty">@item.Quantity</span>
+                    <span class="rev">RM @item.Revenue.ToString("N2")</span>
+                </li>
+            }
+        </ul>
     }
 </div>

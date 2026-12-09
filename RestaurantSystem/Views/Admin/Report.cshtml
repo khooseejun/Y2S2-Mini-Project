@@ -13,70 +13,53 @@
     <div>
         <span class="ffg-eyebrow">Insights</span>
         <h2>Reports</h2>
-        <span class="text-muted small">Revenue, order volume and best-selling dishes.</span>
+        <span class="admin-page-sub">Revenue, order volume and best-selling dishes</span>
     </div>
 </div>
 
 @* Data availability summary — answers "why does my report show 0?" up front. *@
-<div class="row g-3 mb-4">
-    <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm rounded-4 p-3">
-            <div class="small text-muted text-uppercase">Completed Orders</div>
-            <div class="fs-3 fw-bold">@totalOrders</div>
-        </div>
+<div class="admin-report-figures">
+    <div class="fig">
+        <p class="k">Completed orders</p>
+        <p class="v">@totalOrders</p>
     </div>
-    <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm rounded-4 p-3">
-            <div class="small text-muted text-uppercase">Total Revenue</div>
-            <div class="fs-3 fw-bold text-success">RM @totalRevenue.ToString("N2")</div>
-        </div>
+    <div class="fig">
+        <p class="k">Revenue to date</p>
+        <p class="v"><span class="cur">RM</span>@totalRevenue.ToString("N2")</p>
     </div>
-    <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm rounded-4 p-3">
-            <div class="small text-muted text-uppercase">First Sale</div>
-            <div class="fs-5 fw-bold">@(firstSale?.ToString("dd MMM yyyy") ?? "—")</div>
-        </div>
+    <div class="fig">
+        <p class="k">First sale</p>
+        <p class="v">@(firstSale?.ToString("dd MMM yyyy") ?? "—")</p>
     </div>
-    <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm rounded-4 p-3">
-            <div class="small text-muted text-uppercase">Latest Sale</div>
-            <div class="fs-5 fw-bold">@(lastSale?.ToString("dd MMM yyyy") ?? "—")</div>
-        </div>
+    <div class="fig">
+        <p class="k">Latest sale</p>
+        <p class="v">@(lastSale?.ToString("dd MMM yyyy") ?? "—")</p>
     </div>
 </div>
 
 @if (totalOrders == 0)
 {
-    <div class="alert alert-info rounded-4">
-        <i class="fa-solid fa-circle-info me-2"></i>
-        No completed orders yet, so every report will show zero. Place an order (or run
-        <code>App_Data/seed-report-data.sql</code>) and the reports will populate.
+    <div class="alert alert-info">
+        <i class="fa-solid fa-circle-info me-2" aria-hidden="true"></i>
+        No completed orders yet, so every report shows zero. Place an order (or run
+        <code>App_Data/seed-report-data.sql</code>) and the reports fill in.
     </div>
 }
 
-<div class="row g-4">
-    <div class="col-md-4">
-        <a asp-controller="Admin" asp-action="Daily" class="ffg-report-tile">
-            <div class="tile-icon"><i class="fa-solid fa-calendar-day"></i></div>
-            <h5>Daily Sales Report</h5>
-            <p>Revenue, orders and items sold for a single day.</p>
-            <span class="ffg-section-link mt-3">Open report <i class="fa-solid fa-arrow-right-long"></i></span>
-        </a>
-    </div>
-    <div class="col-md-4">
-        <a asp-controller="Admin" asp-action="Monthly" class="ffg-report-tile">
-            <div class="tile-icon"><i class="fa-solid fa-calendar-days"></i></div>
-            <h5>Monthly Sales Report</h5>
-            <p>Day-by-day breakdown plus top items for the month.</p>
-            <span class="ffg-section-link mt-3">Open report <i class="fa-solid fa-arrow-right-long"></i></span>
-        </a>
-    </div>
-    <div class="col-md-4">
-        <a asp-controller="Admin" asp-action="TopSelling" class="ffg-report-tile">
-            <div class="tile-icon"><i class="fa-solid fa-fire"></i></div>
-            <h5>Top-Selling Foods</h5>
-            <p>Best-selling dishes across any custom date range.</p>
-            <span class="ffg-section-link mt-3">Open report <i class="fa-solid fa-arrow-right-long"></i></span>
-        </a>
-    </div>
+<div class="admin-doors">
+    <a asp-controller="Admin" asp-action="Daily" class="admin-door">
+        <span class="name">Daily report</span>
+        <span class="desc">Revenue, orders and items sold for a single day</span>
+        <span class="go">Open <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+    </a>
+    <a asp-controller="Admin" asp-action="Monthly" class="admin-door">
+        <span class="name">Monthly report</span>
+        <span class="desc">Day-by-day breakdown plus top items for the month</span>
+        <span class="go">Open <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+    </a>
+    <a asp-controller="Admin" asp-action="TopSelling" class="admin-door">
+        <span class="name">Top selling</span>
+        <span class="desc">Best-selling dishes across a custom date range</span>
+        <span class="go">Open <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+    </a>
 </div>

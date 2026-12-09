@@ -1,7 +1,7 @@
 @model List<RestaurantSystem.Models.ViewModels.PaymentRowVM>
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = "Payment Management";
+    ViewData["Title"] = "Payments";
     ViewBag.ActiveMenu = "Payments";
 
     string selectedStatus = ViewBag.SelectedStatus as string ?? "ALL";
@@ -12,53 +12,47 @@
 
 <div class="admin-page-header">
     <div>
-        <h2>Payment Management</h2>
-        <span class="text-muted small">Transactions, settlement status and receipts</span>
+        <h2>Payments</h2>
+        <span class="admin-page-sub">Transactions, settlement status and receipts</span>
     </div>
 </div>
 
-<div class="row g-3 mb-4">
-    <div class="col-md-4">
-        <div class="card border-0 shadow-sm rounded-4 p-3">
-            <div class="small text-muted text-uppercase">Collected</div>
-            <div class="fs-3 fw-bold text-success">RM @totalPaid.ToString("N2")</div>
-        </div>
+<div class="admin-strip" aria-label="Payment totals">
+    <div class="cell">
+        <p class="k">Collected</p>
+        <p class="v">RM @totalPaid.ToString("N2")</p>
     </div>
-    <div class="col-md-4">
-        <div class="card border-0 shadow-sm rounded-4 p-3">
-            <div class="small text-muted text-uppercase">Outstanding</div>
-            <div class="fs-3 fw-bold text-warning">RM @totalUnpaid.ToString("N2")</div>
-        </div>
+    <div class="cell">
+        <p class="k">Outstanding</p>
+        <p class="v">RM @totalUnpaid.ToString("N2")</p>
     </div>
-    <div class="col-md-4">
-        <div class="card border-0 shadow-sm rounded-4 p-3">
-            <div class="small text-muted text-uppercase">Refunded</div>
-            <div class="fs-3 fw-bold text-secondary">RM @totalRefunded.ToString("N2")</div>
-        </div>
+    <div class="cell">
+        <p class="k">Refunded</p>
+        <p class="v">RM @totalRefunded.ToString("N2")</p>
     </div>
 </div>
 
-<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-    <div class="btn-group shadow-sm" role="group">
+<div class="admin-filterbar">
+    <div class="admin-segmented" role="group" aria-label="Filter by settlement status">
         @foreach (var st in new[] { "ALL", "PAID", "UNPAID", "REFUNDED" })
         {
             <a asp-action="Payments" asp-route-status="@st"
-               class="btn @(selectedStatus == st ? "btn-admin text-white" : "btn-outline-admin") rounded-pill px-3">
-                @(st == "ALL" ? "All" : st)
+               class="btn @(selectedStatus == st ? "active" : "")">
+                @(st == "ALL" ? "All" : RestaurantSystem.Models.PaymentStatusView.Label(st))
             </a>
         }
     </div>
 </div>
 
-<div class="card border-0 shadow-sm rounded-4 overflow-hidden admin-table-card">
+<div class="admin-table-card">
     <table class="table table-hover align-middle mb-0">
         <thead>
             <tr>
-                <th>#</th>
+                <th class="admin-id">#</th>
                 <th>Order</th>
                 <th>Customer</th>
                 <th>Method</th>
-                <th>Amount</th>
+                <th class="admin-num">Amount</th>
                 <th>Status</th>
                 <th>Reference</th>
                 <th class="text-end">Actions</th>
@@ -70,33 +64,33 @@
                 int i = 1;
                 foreach (var p in Model)
                 {
-                    string badge = p.Status switch
-                    {
-                        "PAID" => "bg-success",
-                        "UNPAID" => "bg-warning text-dark",
-                        "REFUNDED" => "bg-secondary",
-                        _ => "bg-light text-dark"
-                    };
                     <tr>
-                        <td class="text-muted">@i</td>
-                        <td class="fw-semibold">#@p.OrderId</td>
+                        <td class="admin-id">@i</td>
+                        <td class="admin-id">#@p.OrderId</td>
                         <td>@p.CustomerName</td>
-                        <td>@(p.Method ?? "—")</td>
-                        <td class="fw-bold">RM @p.Amount.ToString("N2")</td>
-                        <td><span class="badge @badge rounded-pill">@p.Status</span></td>
-                        <td class="small text-muted">@(p.Reference ?? "—")</td>
+                        <td class="admin-secondary">@(p.Method ?? "—")</td>
+                        <td class="admin-num">RM @p.Amount.ToString("N2")</td>
+                        <td>
+                            <span class="ffg-status @RestaurantSystem.Models.PaymentStatusView.Tone(p.Status)">
+                                @RestaurantSystem.Models.PaymentStatusView.Label(p.Status)
+                            </span>
+                        </td>
+                        <td class="admin-id" style="font-size: 12px;">@(p.Reference ?? "—")</td>
                         <td class="text-end">
-                            @if (p.Status == "UNPAID")
-                            {
-                                <form asp-action="MarkPaymentPaid" method="post" class="d-inline">
-                                    <input type="hidden" name="id" value="@p.PaymentId" />
-                                    <button type="submit" class="btn btn-sm btn-success rounded-pill px-2 py-1 fw-bold">Mark Paid</button>
-                                </form>
-                            }
-                            <a asp-controller="Order" asp-action="DownloadReceipt" asp-route-id="@p.OrderId"
-                               class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1 fw-bold" title="Receipt PDF">
-                                <i class="fa-solid fa-file-pdf"></i>
-                            </a>
+                            <div class="table-actions">
+                                @if (p.Status == "UNPAID")
+                                {
+                                    <form asp-action="MarkPaymentPaid" method="post" class="d-inline">
+                                        <input type="hidden" name="id" value="@p.PaymentId" />
+                                        <button type="submit" class="btn btn-sm btn-outline-admin">Mark paid</button>
+                                    </form>
+                                }
+                                <a asp-controller="Order" asp-action="DownloadReceipt" asp-route-id="@p.OrderId"
+                                   class="btn btn-sm btn-outline-admin" title="Receipt PDF">
+                                    <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
+                                    <span class="visually-hidden">Receipt for order #@p.OrderId</span>
+                                </a>
+                            </div>
                         </td>
                     </tr>
                     i++;
@@ -105,21 +99,23 @@
             else
             {
                 <tr>
-                    <td colspan="8" class="text-center text-muted py-5">
-                        <i class="fa-solid fa-money-bill-wave fs-2 d-block mb-2"></i>
-                        No payments found.
+                    <td colspan="8">
+                        <div class="admin-empty">
+                            <i class="fa-solid fa-money-bill-wave" aria-hidden="true"></i>
+                            No payments show up for this filter
+                        </div>
                     </td>
                 </tr>
             }
         </tbody>
     </table>
-</div>
 
-@{
-    // Filters travel into the pager links so paging keeps the current status.
-    ViewData["PagerRouteValues"] = new Dictionary<string, string?>
-    {
-        ["status"] = selectedStatus == "ALL" ? null : selectedStatus
-    };
-}
-<partial name="_Pager" />
+    @{
+        // Filters travel into the pager links so paging keeps the current status.
+        ViewData["PagerRouteValues"] = new Dictionary<string, string?>
+        {
+            ["status"] = selectedStatus == "ALL" ? null : selectedStatus
+        };
+    }
+    <partial name="_Pager" />
+</div>

@@ -39,19 +39,19 @@
 {
     <div class="admin-pager">
         <div class="admin-pager-summary">
-            Showing <strong>@firstRow&ndash;@lastRow</strong> of <strong>@totalRows</strong>
+            <strong>@firstRow&ndash;@lastRow</strong> of <strong>@totalRows</strong>
         </div>
 
         @if (totalPages > 1)
         {
             <nav aria-label="Table pages">
-                <ul class="ffg-pagination pagination mb-0">
+                <ul class="pagination mb-0">
 
                     @* Previous *@
                     <li class="page-item @(page <= 1 ? "disabled" : "")">
                         <a class="page-link" aria-label="Previous page"
                            asp-action="@actionName" asp-all-route-data="@WithPage(routeValues, Math.Max(1, page - 1))">
-                            <i class="fa-solid fa-chevron-left"></i>
+                            <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
                         </a>
                     </li>
 
@@ -77,7 +77,7 @@
                     <li class="page-item @(page >= totalPages ? "disabled" : "")">
                         <a class="page-link" aria-label="Next page"
                            asp-action="@actionName" asp-all-route-data="@WithPage(routeValues, Math.Min(totalPages, page + 1))">
-                            Next <i class="fa-solid fa-chevron-right"></i>
+                            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
                         </a>
                     </li>
                 </ul>

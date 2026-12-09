@@ -74,7 +74,7 @@
                                 </td>
                                 <td class="text-center">@order.Items.Sum(i => i.Quantity)</td>
                                 <td class="text-end">RM @order.TotalAmount.ToString("F2")</td>
-                                <td class="text-center"><span class="badge @order.StatusBadgeClass px-3 py-2 rounded-pill">@order.StatusLabel</span></td>
+                                <td class="text-center"><span class="ffg-status @order.StatusTone">@order.StatusLabel</span></td>
                                 <td class="text-end pe-4">
                                     <a asp-action="Details" asp-route-id="@order.OrderId" class="btn btn-sm btn-outline-secondary">
                                         <i class="fa-solid fa-eye"></i> View

@@ -1,227 +1,190 @@
-@model List<RestaurantSystem.Models.ViewModels.TopSellingItemVM>
+@model HomeVM
 @{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Home";
+    var tableCount = Model.Tables.Count;
+    var freeCount = Model.FreeTableCount;
+    var picks = Model.TopSelling;
+    var lead = picks.FirstOrDefault();
 }
 <link rel="stylesheet" href="~/css/index.css" asp-append-version="true" />
 
-<!-- ===================== Hero ===================== -->
-<section class="ffg-hero my-4">
+<!-- ===================== Hero scene ===================== -->
+<section class="ffg-hero">
     <div class="ffg-hero-inner">
         <div class="ffg-hero-content">
-            <span class="ffg-eyebrow">Welcome to FFG</span>
-            <h1 class="ffg-hero-title">A modern bistro,<br /><em>crafted daily.</em></h1>
+            <span class="ffg-eyebrow">Emerald Kitchen, Kuala Lumpur</span>
+            <h1 class="ffg-hero-title">Bistro plates, served from <span class="nowrap">11am to 10pm</span></h1>
             <p class="ffg-hero-lead">
-                Seasonal plates, slow-cooked classics and handcrafted drinks — served in a warm
-                emerald dining room. Pick a table, browse the menu and order in a few taps.
+                Seasonal plates and slow-cooked classics. See which tables are free now,
+                or order for takeaway and pickup.
             </p>
 
             <div class="ffg-hero-actions">
-                <a asp-controller="Home" asp-action="Menu" class="btn btn-orange btn-lg rounded-pill px-4">
-                    <i class="fa-solid fa-utensils me-2"></i> Explore the Menu
+                <a asp-controller="Home" asp-action="Menu" class="btn btn-orange btn-lg">
+                    <i class="fa-solid fa-utensils me-2" aria-hidden="true"></i> Explore the menu
                 </a>
-                <a asp-controller="Home" asp-action="Tables" class="btn btn-ffg-ghost btn-lg rounded-pill px-4">
-                    <i class="fa-solid fa-chair me-2"></i> Check Tables
+                <a asp-controller="Home" asp-action="Tables" class="btn btn-ffg-ghost btn-lg">
+                    <i class="fa-solid fa-chair me-2" aria-hidden="true"></i> Check tables
                 </a>
-                @if (User.Identity?.IsAuthenticated != true)
-                {
-                    <a asp-controller="Account" asp-action="Login" class="btn btn-link text-white text-decoration-none align-self-center ms-1">
-                        Sign in <i class="fa-solid fa-arrow-right ms-1"></i>
-                    </a>
-                }
-            </div>
-
-            <div class="ffg-hero-stats">
-                <div class="ffg-hero-stat">
-                    <span class="value">4</span>
-                    <span class="label">Menu Collections</span>
-                </div>
-                <div class="ffg-hero-stat">
-                    <span class="value">Live</span>
-                    <span class="label">Table Status</span>
-                </div>
-                <div class="ffg-hero-stat">
-                    <span class="value">Dine&nbsp;/&nbsp;Take</span>
-                    <span class="label">Your Way</span>
-                </div>
             </div>
         </div>
+    </div>
+</section>
+
+<!-- ===================== Live floor ===================== -->
+<section class="ffg-floor" aria-labelledby="floor-title">
+    <div class="ffg-floor-card">
+        <div class="ffg-floor-head">
+            <div>
+                <span class="ffg-eyebrow" id="floor-title">Live floor</span>
+                <div class="ffg-floor-count">
+                    <span class="value">@freeCount</span>
+                    <span class="of">of @tableCount free</span>
+                </div>
+            </div>
+            <p class="ffg-floor-caption">
+                @if (freeCount == 0)
+                {
+                    <text>Every table is taken right now. Takeaway and delivery stay open.</text>
+                }
+                else if (freeCount == tableCount)
+                {
+                    <text>Every table is open for dine-in right now.</text>
+                }
+                else
+                {
+                    <text>@(tableCount - freeCount) taken. Tables update as guests are seated.</text>
+                }
+            </p>
+            <a asp-controller="Home" asp-action="Tables" class="ffg-floor-link">
+                All tables <i class="fa-solid fa-arrow-right-long" aria-hidden="true"></i>
+            </a>
+        </div>
+
+        @if (tableCount > 0)
+        {
+            <ul class="ffg-floor-map">
+                @foreach (var table in Model.Tables)
+                {
+                    <li class="ffg-floor-table @(table.IsFree ? "is-free" : "is-taken")">
+                        <span class="name">@table.TableName</span>
+                        <span class="meta">
+                            <span class="seats">Seats @table.Capacity</span>
+                            <span class="dot" aria-hidden="true"></span>
+                            <span>@(table.IsFree ? "Free" : "Taken")</span>
+                        </span>
+                    </li>
+                }
+            </ul>
+        }
+        else
+        {
+            <p class="ffg-floor-empty">No tables are set up yet.</p>
+        }
     </div>
 </section>
 
 <!-- ===================== Signature picks ===================== -->
-<section class="ffg-section">
+<section class="ffg-section" aria-labelledby="picks-title">
     <div class="ffg-section-head">
         <div>
-            <span class="ffg-eyebrow">Chef's Selection</span>
-            <h2>@(Model != null && Model.Any() ? "Our top-selling picks" : "A taste of what's waiting")</h2>
-            <p>The dishes our guests keep coming back for — updated from real orders in our kitchen.</p>
+            <span class="ffg-eyebrow">From the kitchen</span>
+            <h2 id="picks-title">Most ordered at FFG</h2>
+            <p>Ranked by how many of each dish our guests have ordered so far.</p>
         </div>
         <a asp-controller="Home" asp-action="Menu" class="ffg-section-link">
-            View full menu <i class="fa-solid fa-arrow-right-long"></i>
+            Full menu <i class="fa-solid fa-arrow-right-long" aria-hidden="true"></i>
         </a>
     </div>
 
-    @{
-        // Fallback slides are used when there is no sales data yet.
-        int slideCount = (Model != null && Model.Any()) ? Model.Count : 4;
-    }
+    @if (lead != null)
+    {
+        <div class="ffg-picks">
+            <a asp-controller="Home" asp-action="ProductDetail" asp-route-id="@lead.ProductId"
+               class="ffg-pick-lead" style="background-image: url('@lead.ImageUrl');">
+                <div class="ffg-pick-lead-body">
+                    <span class="ffg-tag">#1 &middot; @lead.CategoryName</span>
+                    <h3>@lead.ProductName</h3>
+                    <span class="sold">@lead.TotalSold served</span>
+                </div>
+            </a>
 
-    <div id="foodBannerCarousel" class="carousel slide ffg-carousel" data-bs-ride="carousel" data-bs-interval="7000">
-        <div class="carousel-inner carousel-banner-inner">
-
-            @if (Model != null && Model.Any())
-            {
-                // Real top-selling products, ranked by total quantity sold
-                for (int i = 0; i < Model.Count; i++)
+            <ol class="ffg-pick-list">
+                @for (int i = 1; i < picks.Count; i++)
                 {
-                    var item = Model[i];
-                    <div class="carousel-item @(i == 0 ? "active" : "") h-100">
-                        <div class="ffg-slide h-100" style="background-image: url('@item.ImageUrl');">
-                            <div class="ffg-slide-body">
-                                <span class="ffg-tag">@item.CategoryName</span>
-                                <h3>@item.ProductName</h3>
-                                <p><i class="fa-solid fa-fire me-1"></i>@item.TotalSold sold and counting</p>
-                            </div>
-                        </div>
-                    </div>
+                    var item = picks[i];
+                    <li class="ffg-pick-row">
+                        <span class="rank">@(i + 1)</span>
+                        <span class="dish">
+                            <a asp-controller="Home" asp-action="ProductDetail" asp-route-id="@item.ProductId">@item.ProductName</a>
+                            <span class="cat">@item.CategoryName</span>
+                        </span>
+                        <span class="sold">@item.TotalSold<small>served</small></span>
+                    </li>
                 }
-            }
-            else
-            {
-                <!-- No sales data yet — show default featured picks instead -->
-                <div class="carousel-item active h-100">
-                    <div class="ffg-slide h-100" style="background-image: url('/images/burger.jpg');">
-                        <div class="ffg-slide-body">
-                            <span class="ffg-tag">Main Course</span>
-                            <h3>Premium Classic Beef Burger</h3>
-                            <p><i class="fa-solid fa-star me-1"></i>A house favourite, stacked fresh to order</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="carousel-item h-100">
-                    <div class="ffg-slide h-100" style="background-image: url('/images/fries.jpg');">
-                        <div class="ffg-slide-body">
-                            <span class="ffg-tag">Snacks</span>
-                            <h3>Golden Crispy French Fries</h3>
-                            <p><i class="fa-solid fa-star me-1"></i>Hand-cut and twice fried for extra crunch</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="carousel-item h-100">
-                    <div class="ffg-slide h-100" style="background-image: url('/images/milktea.jpg');">
-                        <div class="ffg-slide-body">
-                            <span class="ffg-tag">Drinks</span>
-                            <h3>Signature Pearl Milk Tea</h3>
-                            <p><i class="fa-solid fa-star me-1"></i>Brewed daily with house-made pearls</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="carousel-item h-100">
-                    <div class="ffg-slide h-100" style="background-image: url('/images/lavacake.jpg');">
-                        <div class="ffg-slide-body">
-                            <span class="ffg-tag">Desserts</span>
-                            <h3>Decadent Chocolate Lava Cake</h3>
-                            <p><i class="fa-solid fa-star me-1"></i>Warm centre, dark chocolate, vanilla cream</p>
-                        </div>
-                    </div>
-                </div>
-            }
-
+                @if (picks.Count == 1)
+                {
+                    <li class="ffg-pick-empty">More dishes rank here once they are ordered.</li>
+                }
+                <li class="ffg-pick-row">
+                    <span class="rank">&mdash;</span>
+                    <span class="dish">
+                        <a asp-controller="Home" asp-action="Menu">The full menu</a>
+                        <span class="cat">Every dish, with add-ons</span>
+                    </span>
+                    <span class="sold"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+                </li>
+            </ol>
         </div>
-
-        @* Labelled Previous / Next controls. The data-bs-* attributes keep
-           Bootstrap driving the carousel, so no custom slider JS is needed. *@
-        <div class="ffg-carousel-nav">
-            <button class="ffg-carousel-btn ffg-carousel-prev" type="button"
-                    data-bs-target="#foodBannerCarousel" data-bs-slide="prev" aria-label="Previous dish">
-                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
-                <span class="ffg-carousel-btn-label">Previous</span>
-            </button>
-            <button class="ffg-carousel-btn ffg-carousel-next" type="button"
-                    data-bs-target="#foodBannerCarousel" data-bs-slide="next" aria-label="Next dish">
-                <span class="ffg-carousel-btn-label">Next</span>
-                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-            </button>
-        </div>
-
-        @* Dot indicators, so the number of picks is discoverable. *@
-        <div class="carousel-indicators ffg-carousel-dots">
-            @for (int d = 0; d < slideCount; d++)
-            {
-                <button type="button" data-bs-target="#foodBannerCarousel"
-                        data-bs-slide-to="@d" class="@(d == 0 ? "active" : "")"
-                        aria-label="Dish @(d + 1) of @slideCount"></button>
-            }
-        </div>
-    </div>
+    }
+    else
+    {
+        <p class="ffg-pick-empty">
+            No orders have been placed yet, so the ranking starts with the first one.
+            <a asp-controller="Home" asp-action="Menu">Browse the menu</a>
+        </p>
+    }
 </section>
 
 <!-- ===================== Why FFG ===================== -->
-<section class="ffg-section">
+<section class="ffg-section" aria-labelledby="experience-title">
     <div class="ffg-section-head">
         <div>
-            <span class="ffg-eyebrow">The FFG Experience</span>
-            <h2>Simple, warm, thoughtfully done</h2>
+            <span class="ffg-eyebrow">Dining with us</span>
+            <h2 id="experience-title">Three ways to eat here</h2>
         </div>
     </div>
 
-    <div class="row g-4">
-        <div class="col-md-4">
-            <div class="ffg-feature">
-                <div class="ffg-feature-icon"><i class="fa-solid fa-chair"></i></div>
-                <h3>Live table service</h3>
-                <p>See which tables are free in real time, choose one at checkout, and check out when you're done — no waiting at the counter.</p>
-            </div>
+    <div class="ffg-notes">
+        <div class="ffg-note">
+            <i class="fa-solid fa-chair" aria-hidden="true"></i>
+            <h3>Live table service</h3>
+            <p>See which tables are free, choose one at checkout, and pay when you leave. No waiting at the counter.</p>
         </div>
-        <div class="col-md-4">
-            <div class="ffg-feature">
-                <div class="ffg-feature-icon"><i class="fa-solid fa-seedling"></i></div>
-                <h3>Fresh from the kitchen</h3>
-                <p>Every plate is prepared to order with seasonal produce and house-made sauces. Stock counts update as dishes sell out.</p>
-            </div>
+        <div class="ffg-note">
+            <i class="fa-solid fa-seedling" aria-hidden="true"></i>
+            <h3>Fresh from the kitchen</h3>
+            <p>Every plate is cooked to order with seasonal produce and house-made sauces. Stock counts follow each dish.</p>
         </div>
-        <div class="col-md-4">
-            <div class="ffg-feature">
-                <div class="ffg-feature-icon"><i class="fa-solid fa-heart"></i></div>
-                <h3>Save your favourites</h3>
-                <p>Bookmark the dishes you love, reorder with one tap, and keep a full history of every meal you've shared with us.</p>
-            </div>
+        <div class="ffg-note">
+            <i class="fa-solid fa-heart" aria-hidden="true"></i>
+            <h3>Saved favourites</h3>
+            <p>Bookmark the dishes you like, reorder them in a tap, and keep the history of every meal you have had here.</p>
         </div>
     </div>
 </section>
 
-<!-- ===================== CTA ===================== -->
+<!-- ===================== Closing band ===================== -->
 <section class="ffg-cta-band">
     <div>
-        <span class="ffg-eyebrow" style="color: var(--ffg-gold-400);">Ready when you are</span>
-        <h2>Find a table, or take it home.</h2>
-        <p>Dine in with live table tracking or order takeaway in under a minute. Your next favourite dish is one tap away.</p>
+        <span class="ffg-eyebrow">Open daily, 11am to 10pm</span>
+        <h2>Book a table, or pick up on the way home</h2>
+        <p>Dine in with live table tracking, or order takeaway for pickup.</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
-        <a asp-controller="Home" asp-action="Tables" class="btn btn-ffg-ghost rounded-pill px-4">View Tables</a>
-        <a asp-controller="Home" asp-action="Menu" class="btn btn-orange rounded-pill px-4">
-            <i class="fa-solid fa-basket-shopping me-2"></i> Start Ordering
+        <a asp-controller="Reservation" asp-action="Create" class="btn btn-ffg-ghost">Reserve a table</a>
+        <a asp-controller="Home" asp-action="Menu" class="btn btn-orange">
+            <i class="fa-solid fa-basket-shopping me-2" aria-hidden="true"></i> Start an order
         </a>
     </div>
 </section>
-
-@section Scripts {
-    <script>
-        // Clicking Previous/Next restarts the autoplay timer, so the slide the
-        // visitor picked stays on screen instead of advancing a moment later.
-        (function () {
-            var carouselEl = document.getElementById("foodBannerCarousel");
-            if (!carouselEl || typeof bootstrap === "undefined") return;
-
-            carouselEl.addEventListener("slid.bs.carousel", function () {
-                var instance = bootstrap.Carousel.getOrCreateInstance(carouselEl);
-                if (instance._config.ride !== false) {
-                    instance.cycle();
-                }
-            });
-        })();
-    </script>
-}

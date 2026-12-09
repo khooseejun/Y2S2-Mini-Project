@@ -100,6 +100,36 @@ namespace RestaurantSystem.Controllers
             ViewBag.OccupiedCount = allTables.Count(t => t.IsOccupied);
             ViewBag.TotalTables = allTables.Count;
 
+            // The last 14 days, oldest first, on the same definition the Monthly
+            // report uses (non-cancelled orders counted on the day they were placed).
+            // This feeds the dashboard ledger: every bar can be checked against
+            // Admin/Report/Monthly, so the chart never shows made-up numbers.
+            var from = today.AddDays(-13);
+            var byDay = db.Orders
+                .Where(o => o.OrderDate >= from && o.OrderStatus != "CANCELLED")
+                .GroupBy(o => o.OrderDate.Date)
+                .Select(g => new { Day = g.Key, Revenue = g.Sum(o => o.TotalAmount), Orders = g.Count() })
+                .ToList()
+                .ToDictionary(x => x.Day, x => x);
+
+            var ledger = new List<LedgerDayVM>();
+            for (var day = from; day <= today; day = day.AddDays(1))
+            {
+                byDay.TryGetValue(day, out var row);
+                ledger.Add(new LedgerDayVM
+                {
+                    Day = day,
+                    Revenue = row?.Revenue ?? 0m,
+                    Orders = row?.Orders ?? 0
+                });
+            }
+            ViewBag.Ledger = ledger;
+
+            // Kitchen queue: the three live statuses the kitchen board shows.
+            ViewBag.QueueConfirmed = db.Orders.Count(o => o.OrderStatus == OrderStatus.Confirmed);
+            ViewBag.QueuePreparing = db.Orders.Count(o => o.OrderStatus == OrderStatus.Preparing);
+            ViewBag.QueueReady = db.Orders.Count(o => o.OrderStatus == OrderStatus.Ready);
+
             return View();
         }
 

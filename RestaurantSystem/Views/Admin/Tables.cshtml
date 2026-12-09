@@ -1,7 +1,7 @@
 @model List<RestaurantSystem.Models.ViewModels.TableRowVM>
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = "Table Management";
+    ViewData["Title"] = "Tables";
     ViewBag.ActiveMenu = "Tables";
 
     int free = Model.Count(t => t.Status == RestaurantSystem.Models.TableState.Available);
@@ -12,114 +12,104 @@
 
 <div class="admin-page-header">
     <div>
-        <h2>Table Management</h2>
-        <span class="text-muted small">Capacity, location and availability</span>
+        <h2>Tables</h2>
+        <span class="admin-page-sub">Seats, location and availability for every table on the floor</span>
     </div>
 </div>
 
-<div class="row g-3 mb-4">
-    <div class="col-6 col-md-3">
-        <div class="card border-0 shadow-sm rounded-4 p-3">
-            <div class="small text-muted text-uppercase">Available</div>
-            <div class="fs-3 fw-bold text-success">@free</div>
-        </div>
+<div class="admin-strip" aria-label="Table status counts">
+    <div class="cell">
+        <p class="k">Available</p>
+        <p class="v">@free</p>
     </div>
-    <div class="col-6 col-md-3">
-        <div class="card border-0 shadow-sm rounded-4 p-3">
-            <div class="small text-muted text-uppercase">Occupied</div>
-            <div class="fs-3 fw-bold text-danger">@occupied</div>
-        </div>
+    <div class="cell">
+        <p class="k">In use</p>
+        <p class="v">@occupied</p>
     </div>
-    <div class="col-6 col-md-3">
-        <div class="card border-0 shadow-sm rounded-4 p-3">
-            <div class="small text-muted text-uppercase">Reserved</div>
-            <div class="fs-3 fw-bold text-info">@reserved</div>
-        </div>
+    <div class="cell">
+        <p class="k">Reserved</p>
+        <p class="v">@reserved</p>
     </div>
-    <div class="col-6 col-md-3">
-        <div class="card border-0 shadow-sm rounded-4 p-3">
-            <div class="small text-muted text-uppercase">Other</div>
-            <div class="fs-3 fw-bold text-secondary">@other</div>
-        </div>
+    <div class="cell">
+        <p class="k">Cleaning or offline</p>
+        <p class="v">@other</p>
     </div>
 </div>
 
-<div class="row g-4">
-    <div class="col-lg-8">
-        <div class="card border-0 shadow-sm rounded-4 overflow-hidden admin-table-card">
-            <table class="table table-hover align-middle mb-0">
-                <thead>
+<div class="admin-grid-2">
+    <div class="admin-table-card">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Table</th>
+                    <th class="admin-num">Seats</th>
+                    <th>Location</th>
+                    <th>Status</th>
+                    <th class="text-end">Set status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in Model)
+                {
                     <tr>
-                        <th>Table</th>
-                        <th>Seats</th>
-                        <th>Location</th>
-                        <th>Status</th>
-                        <th class="text-end">Change Status</th>
+                        <td>@t.TableName</td>
+                        <td class="admin-num">@t.Capacity</td>
+                        <td class="admin-secondary">@(t.Location ?? "—")</td>
+                        <td><span class="ffg-status @t.StatusTone">@t.StatusLabel</span></td>
+                        <td class="text-end">
+                            <form asp-action="UpdateTableStatus" method="post" class="d-inline-flex gap-2 align-items-center">
+                                <input type="hidden" name="id" value="@t.TableId" />
+                                <select name="status" class="form-select form-select-sm" style="width: 132px;"
+                                        aria-label="New status for @t.TableName">
+                                    @foreach (var st in RestaurantSystem.Models.TableState.All)
+                                    {
+                                        <option value="@st" selected="@(st == t.Status)">@RestaurantSystem.Models.TableState.Label(st)</option>
+                                    }
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-outline-admin">Set</button>
+                            </form>
+                        </td>
                     </tr>
-                </thead>
-                <tbody>
-                    @foreach (var t in Model)
-                    {
-                        <tr>
-                            <td class="fw-semibold">@t.TableName</td>
-                            <td>@t.Capacity</td>
-                            <td>@(t.Location ?? "—")</td>
-                            <td><span class="badge @t.StatusBadgeClass rounded-pill">@t.Status</span></td>
-                            <td class="text-end">
-                                <form asp-action="UpdateTableStatus" method="post" class="d-inline-flex gap-1">
-                                    <input type="hidden" name="id" value="@t.TableId" />
-                                    <select name="status" class="form-select form-select-sm rounded-pill" style="width:130px;">
-                                        @foreach (var st in RestaurantSystem.Models.TableState.All)
-                                        {
-                                            <option value="@st" selected="@(st == t.Status)">@st</option>
-                                        }
-                                    </select>
-                                    <button type="submit" class="btn btn-sm btn-admin rounded-pill px-2">Set</button>
-                                </form>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+                }
+            </tbody>
+        </table>
         <partial name="_Pager" />
     </div>
 
-    <div class="col-lg-4">
-        <div class="card border-0 shadow-sm rounded-4">
-            <div class="card-header bg-white rounded-top-4">
-                <span class="fw-bold"><i class="fa-solid fa-plus me-1"></i> Add a Table</span>
-            </div>
-            <div class="card-body">
-                <form asp-action="CreateTable" method="post">
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold">Table Name</label>
-                        <input name="tableName" class="form-control" placeholder="Table 11" required />
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold">Seats</label>
-                        <input name="capacity" type="number" min="1" max="50" value="4" class="form-control" required />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Location (optional)</label>
-                        <input name="location" class="form-control" placeholder="Window / Terrace" />
-                    </div>
-                    <button type="submit" class="btn btn-admin rounded-pill w-100 fw-bold">Create Table</button>
-                </form>
-            </div>
+    <div class="d-flex flex-column gap-3">
+        <div class="admin-panel">
+            <h3>Add a table</h3>
+            <form asp-action="CreateTable" method="post">
+                <div class="mb-3">
+                    <label class="form-label">Table name</label>
+                    <input name="tableName" class="form-control" placeholder="Table 11" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Seats</label>
+                    <input name="capacity" type="number" min="1" max="50" value="4" class="form-control" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Location (optional)</label>
+                    <input name="location" class="form-control" placeholder="Window / Terrace" />
+                </div>
+                <button type="submit" class="btn btn-admin w-100">Create table</button>
+            </form>
         </div>
 
-        <div class="card border-0 shadow-sm rounded-4 mt-3">
-            <div class="card-body">
-                <div class="small text-muted">
-                    <div class="fw-bold text-dark mb-1">Status meanings</div>
-                    <div><span class="badge bg-success rounded-pill">Available</span> ready for customers</div>
-                    <div><span class="badge bg-info text-dark rounded-pill">Reserved</span> held for a booking</div>
-                    <div><span class="badge bg-danger rounded-pill">Occupied</span> currently in use</div>
-                    <div><span class="badge bg-warning text-dark rounded-pill">Cleaning</span> awaiting clean</div>
-                    <div><span class="badge bg-secondary rounded-pill">Unavailable</span> cannot be used</div>
-                </div>
-            </div>
+        <div class="admin-panel">
+            <h3>What each status means</h3>
+            <dl class="admin-legend">
+                <dt><span class="ffg-status ffg-status--good">Available</span></dt>
+                <dd>Ready for walk-ins</dd>
+                <dt><span class="ffg-status ffg-status--act">Cleaning</span></dt>
+                <dd>Free once it is cleared</dd>
+                <dt><span class="ffg-status ffg-status--idle">Reserved</span></dt>
+                <dd>Held for a booking</dd>
+                <dt><span class="ffg-status ffg-status--bad">Occupied</span></dt>
+                <dd>Guests seated now</dd>
+                <dt><span class="ffg-status ffg-status--idle">Unavailable</span></dt>
+                <dd>Off the floor</dd>
+            </dl>
         </div>
     </div>
 </div>
