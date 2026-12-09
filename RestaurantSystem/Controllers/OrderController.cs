@@ -607,7 +607,9 @@ namespace RestaurantSystem.Controllers
             }
 
             var orderIds = query.OrderByDescending(o => o.OrderDate).Select(o => o.OrderId).ToList();
-            var summaries = orderIds.Select(BuildOrderSummary).Where(o => o != null).ToList();
+            // Explicit lambda: BuildOrderSummary takes an optional second parameter, so a
+            // method group would be ambiguous against Select's overloads.
+            var summaries = orderIds.Select(id => BuildOrderSummary(id)).Where(o => o != null).ToList();
 
             ViewBag.CurrentStatus = string.IsNullOrEmpty(status) ? "ALL" : status;
             return View(summaries);
@@ -736,7 +738,9 @@ namespace RestaurantSystem.Controllers
         [HttpGet]
         public IActionResult DownloadReceipt(int id)
         {
-            var summary = BuildOrderSummary(id);
+            // Staff open receipts from Admin > Payments for orders they do not own, so
+            // an admin may read any receipt. Customers stay limited to their own orders.
+            var summary = BuildOrderSummary(id, allowAnyOwner: User.IsInRole("ADMIN"));
             if (summary == null)
             {
                 return NotFound();
@@ -987,12 +991,19 @@ namespace RestaurantSystem.Controllers
             HttpContext.Session.Remove(PENDING_ADDRESS_KEY);
         }
 
-        private OrderSummaryVM? BuildOrderSummary(int orderId)
+        /// <summary>
+        /// Builds the receipt / tracking summary for one order. By default only the
+        /// signed-in customer's own order is returned; pass allowAnyOwner for the
+        /// staff-only paths (an admin reading any order's receipt).
+        /// </summary>
+        private OrderSummaryVM? BuildOrderSummary(int orderId, bool allowAnyOwner = false)
         {
             var userId = GetCurrentUserId();
             if (userId == null) return null;
 
-            var order = db.Orders.FirstOrDefault(o => o.OrderId == orderId && o.UserId == userId.Value);
+            var order = allowAnyOwner
+                ? db.Orders.FirstOrDefault(o => o.OrderId == orderId)
+                : db.Orders.FirstOrDefault(o => o.OrderId == orderId && o.UserId == userId.Value);
             if (order == null) return null;
 
             string? tableName = null;
